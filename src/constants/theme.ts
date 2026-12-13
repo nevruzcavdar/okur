@@ -28,24 +28,24 @@ export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
 export const Fonts = Platform.select({
   ios: {
-    sans: 'system-ui',
-    display: 'system-ui',
-    serif: 'ui-serif',
-    rounded: 'ui-rounded',
+    sans: 'EBGaramond_400Regular',
+    display: 'EBGaramond_700Bold',
+    serif: 'EBGaramond_400Regular',
+    rounded: 'EBGaramond_500Medium',
     mono: 'ui-monospace',
   },
   default: {
-    sans: 'normal',
-    display: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
+    sans: 'EBGaramond_400Regular',
+    display: 'EBGaramond_700Bold',
+    serif: 'EBGaramond_400Regular',
+    rounded: 'EBGaramond_500Medium',
     mono: 'monospace',
   },
   web: {
-    sans: 'var(--font-sans)',
-    display: 'var(--font-sans)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
+    sans: 'var(--font-book)',
+    display: 'var(--font-book)',
+    serif: 'var(--font-book)',
+    rounded: 'var(--font-book)',
     mono: 'var(--font-mono)',
   },
 });

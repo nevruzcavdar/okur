@@ -1,15 +1,15 @@
+@import url('https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..800;1,400..700&display=swap');
+
 :root {
-  /* Apple San Francisco first; falls back gracefully on non-Apple platforms. */
-  --font-sans:
-    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', Inter,
-    ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol,
-    Noto Color Emoji;
-  --font-display: var(--font-sans);
+  /* Classic 19th-century book serif matching Okumeow's literary theme, with full Turkish support. */
+  --font-book: 'EB Garamond', 'EBGaramond_400Regular', Georgia, 'Times New Roman', serif;
+  --font-sans: var(--font-book);
+  --font-display: var(--font-book);
+  --font-serif: var(--font-book);
+  --font-rounded: var(--font-book);
   --font-mono:
     ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New,
     monospace;
-  --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
-  --font-serif: 'New York', Georgia, 'Times New Roman', serif;
 }
 
 html,
@@ -22,7 +22,8 @@ html,
 body,
 input,
 textarea,
-button {
-  font-family: var(--font-sans);
+button,
+[dir='auto']:not([style*='font-family']) {
+  font-family: var(--font-book);
   -webkit-font-smoothing: antialiased;
 }

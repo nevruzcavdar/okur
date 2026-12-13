@@ -1,6 +1,12 @@
 import '@/global.css';
 
 import { EagleLake_400Regular, useFonts } from '@expo-google-fonts/eagle-lake';
+import {
+  EBGaramond_400Regular,
+  EBGaramond_500Medium,
+  EBGaramond_600SemiBold,
+  EBGaramond_700Bold,
+} from '@expo-google-fonts/eb-garamond';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -27,7 +33,13 @@ function RootNavigator() {
   const pathname = usePathname();
   const router = useRouter();
   const { width, height } = useWindowDimensions();
-  const [fontsLoaded, fontError] = useFonts({ EagleLake_400Regular });
+  const [fontsLoaded, fontError] = useFonts({
+    EagleLake_400Regular,
+    EBGaramond_400Regular,
+    EBGaramond_500Medium,
+    EBGaramond_600SemiBold,
+    EBGaramond_700Bold,
+  });
 
   // Protected route guard: when Supabase Auth is configured, `/settings` requires sign-in,
   // and signed-in users visiting `/auth` are redirected to their profile.

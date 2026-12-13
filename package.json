@@ -4,6 +4,7 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/eagle-lake": "^0.4.1",
+    "@expo-google-fonts/eb-garamond": "^0.4.3",
     "@expo-google-fonts/emilys-candy": "^0.4.1",
     "@expo/ui": "~58.1.1",
     "@expo/vector-icons": "^15.0.2",
