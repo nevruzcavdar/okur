@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
@@ -36,8 +35,6 @@ import {
 } from '@/services/subjects-tr';
 import { Book, BookQuote, ShelfType } from '@/types/book';
 import { formatBookTitle } from '@/utils/format-title';
-
-const GOLD_PANEL_FRAME = require('../../../assets/images/gold-panel-frame.png');
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -553,8 +550,7 @@ export default function BookDetailScreen() {
 
   const actionPanel = (
     <View style={[styles.sideCol, isWide && styles.sideColWide]}>
-      <View style={styles.goldFrameWrap}>
-        <View style={[styles.panel, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
+      <View style={[styles.panel, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
         <View style={styles.panelActions}>
           {mainActions.map((a) => (
             <Pressable key={a.key} onPress={a.onPress} style={styles.panelAction}>
@@ -609,13 +605,6 @@ export default function BookDetailScreen() {
             </Pressable>
           </React.Fragment>
         ))}
-        </View>
-        <Image
-          source={GOLD_PANEL_FRAME}
-          style={StyleSheet.absoluteFill}
-          contentFit="fill"
-          pointerEvents="none"
-        />
       </View>
 
       {/* Ratings */}
@@ -1175,18 +1164,8 @@ const styles = StyleSheet.create({
   subjectText: { fontSize: 12, fontWeight: '600' },
 
   sideCol: { gap: 12 },
-  sideColWide: { width: 304 },
-  goldFrameWrap: {
-    position: 'relative',
-    paddingHorizontal: 22,
-    paddingVertical: 20,
-    shadowColor: '#1E140E',
-    shadowOpacity: 0.24,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
-  },
-  panel: { borderWidth: 1, borderRadius: 4, overflow: 'hidden' },
+  sideColWide: { width: 280 },
+  panel: { borderWidth: 1, borderRadius: 6, overflow: 'hidden' },
   panelActions: { flexDirection: 'row', paddingVertical: 14, paddingHorizontal: 6 },
   panelAction: { flex: 1, alignItems: 'center', gap: 6 },
   panelActionLabel: { fontSize: 12, fontWeight: '600', textAlign: 'center' },
