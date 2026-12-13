@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import React from 'react';
-import { useWindowDimensions } from 'react-native';
+import { Platform, useWindowDimensions } from 'react-native';
 
 import { WIDE_BREAKPOINT } from '@/constants/okuboxd-theme';
 import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
@@ -17,23 +17,33 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textMuted,
+        tabBarAllowFontScaling: false,
         tabBarStyle: isWide
           ? { display: 'none' }
           : {
               backgroundColor: colors.surface,
               borderTopColor: colors.border,
+              height: Platform.OS === 'web' ? 60 : undefined,
+              paddingTop: 4,
+              paddingBottom: Platform.OS === 'web' ? 6 : 4,
+              paddingHorizontal: 4,
             },
+        tabBarItemStyle: {
+          minWidth: 0,
+          paddingHorizontal: 2,
+        },
         tabBarLabelStyle: {
-          fontSize: 11,
+          fontSize: 10.5,
           fontWeight: '600',
+          marginBottom: 2,
         },
       }}>
       <Tabs.Screen
         name="index"
         options={{
           title: 'Keşfet',
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons name={focused ? 'compass' : 'compass-outline'} size={size} color={String(color)} />
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons name={focused ? 'compass' : 'compass-outline'} size={20} color={String(color)} />
           ),
         }}
       />
@@ -41,8 +51,8 @@ export default function TabsLayout() {
         name="search"
         options={{
           title: 'Ara',
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons name={focused ? 'search' : 'search-outline'} size={size} color={String(color)} />
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons name={focused ? 'search' : 'search-outline'} size={20} color={String(color)} />
           ),
         }}
       />
@@ -50,8 +60,8 @@ export default function TabsLayout() {
         name="library"
         options={{
           title: 'Kitaplığım',
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons name={focused ? 'book' : 'book-outline'} size={size} color={String(color)} />
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons name={focused ? 'book' : 'book-outline'} size={20} color={String(color)} />
           ),
         }}
       />
@@ -59,10 +69,10 @@ export default function TabsLayout() {
         name="blog"
         options={{
           title: 'Blog',
-          tabBarIcon: ({ color, size, focused }) => (
+          tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? 'document-text' : 'document-text-outline'}
-              size={size}
+              size={20}
               color={String(color)}
             />
           ),
@@ -72,8 +82,8 @@ export default function TabsLayout() {
         name="profile"
         options={{
           title: 'Profil',
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons name={focused ? 'person' : 'person-outline'} size={size} color={String(color)} />
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons name={focused ? 'person' : 'person-outline'} size={20} color={String(color)} />
           ),
         }}
       />
