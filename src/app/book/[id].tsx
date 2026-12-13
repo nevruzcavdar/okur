@@ -1,0 +1,1387 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { useLocalSearchParams } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Linking,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+
+import { BookBackdrop } from '@/components/book-backdrop';
+import { BookCover } from '@/components/book-cover';
+import { StarRating } from '@/components/star-rating';
+import { PAGE_MAX_WIDTH } from '@/constants/okuboxd-theme';
+import { Fonts } from '@/constants/theme';
+import { useLibrary } from '@/context/library-context';
+import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+import { getBookDetails } from '@/services/book-api';
+import { getCachedBook } from '@/services/book-cache';
+import {
+  hasUntranslatedSubjects,
+  mapKnownSubjectsSync,
+  translateSubjectsToTurkish,
+} from '@/services/subjects-tr';
+import { Book, BookQuote, ShelfType } from '@/types/book';
+import { formatBookTitle } from '@/utils/format-title';
+
+type IconName = React.ComponentProps<typeof Ionicons>['name'];
+
+let quoteSeq = 0;
+const nextQuoteId = () => `quote_${++quoteSeq}`;
+
+function todayFormattedTr(): string {
+  return new Date().toLocaleDateString('tr-TR', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function formatDate(iso?: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+export default function BookDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const colors = useOkuboxdTheme();
+  const { width } = useWindowDimensions();
+  const isWide = width >= 760;
+  const { getLog, setShelf, toggleFavorite, setRating, saveDiaryEntry, removeBook, profileName } =
+    useLibrary();
+
+  const existingLog = id ? getLog(id) : undefined;
+  const initialBook = existingLog?.book ?? (id ? getCachedBook(id) : undefined);
+
+  const [book, setBook] = useState<Book | undefined>(initialBook);
+  const [detailsDoneFor, setDetailsDoneFor] = useState<string | undefined>();
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [listsOpen, setListsOpen] = useState(false);
+  const [showActivity, setShowActivity] = useState(false);
+  const [draftReview, setDraftReview] = useState('');
+  const [draftIsRead, setDraftIsRead] = useState(true);
+  const [draftReadDate, setDraftReadDate] = useState('');
+  const [draftIsReread, setDraftIsReread] = useState(false);
+  const [draftTags, setDraftTags] = useState('');
+  const [draftRating, setDraftRating] = useState(0);
+  const [draftIsFav, setDraftIsFav] = useState(false);
+  const [draftQuotes, setDraftQuotes] = useState<BookQuote[]>([]);
+  const [quoteComposerOpen, setQuoteComposerOpen] = useState(false);
+  const [newQuoteText, setNewQuoteText] = useState('');
+  const [newQuotePage, setNewQuotePage] = useState('');
+  const [expanded, setExpanded] = useState(false);
+
+  const needsDescription = Boolean(id && book && !book.description);
+  const needsSubjectsTr = Boolean(id && book && hasUntranslatedSubjects(book.subjects));
+  const isLoadingDetails = needsDescription && detailsDoneFor !== id;
+
+  useEffect(() => {
+    if (!id || !book || detailsDoneFor === id) return;
+    if (!book.description) {
+      const controller = new AbortController();
+
+      getBookDetails(id, controller.signal, {
+        editionKey: book.editionKey,
+        language: book.language,
+        title: book.title,
+        authors: book.authors,
+        publishYear: book.publishYear,
+        pageCount: book.pageCount,
+        subjects: book.subjects,
+      })
+        .then((details) => {
+          if (controller.signal.aborted) return;
+          setBook((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  description: details.description ?? prev.description,
+                  descriptionLang: details.descriptionLang ?? prev.descriptionLang,
+                  subjects: details.subjects ?? prev.subjects,
+                }
+              : prev
+          );
+        })
+        .catch(() => {
+          // Core metadata is already visible; ignore detail failures.
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setDetailsDoneFor(id);
+        });
+
+      return () => controller.abort();
+    }
+
+    if (needsSubjectsTr) {
+      const controller = new AbortController();
+      translateSubjectsToTurkish(book.subjects, controller.signal, 6)
+        .then((subjects) => {
+          if (controller.signal.aborted) return;
+          setBook((prev) => (prev ? { ...prev, subjects } : prev));
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          if (!controller.signal.aborted) setDetailsDoneFor(id);
+        });
+
+      return () => controller.abort();
+    }
+  }, [id, detailsDoneFor, book, needsSubjectsTr]);
+
+  if (!book) {
+    return (
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
+        <Ionicons name="book-outline" size={44} color={colors.textMuted} />
+        <Text style={[styles.missingText, { color: colors.textSecondary }]}>
+          Kitap bilgisi bulunamadı.
+        </Text>
+      </View>
+    );
+  }
+
+  const haptic = () => {
+    if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  };
+
+  const handleShelfPress = (target: ShelfType) => {
+    haptic();
+    setShelf(book, target);
+  };
+
+  const openEditor = () => {
+    setDraftReview(existingLog?.review ?? '');
+    setDraftIsRead(existingLog?.shelf ? existingLog.shelf === 'read' : true);
+    setDraftReadDate(existingLog?.readDate || todayFormattedTr());
+    setDraftIsReread(Boolean(existingLog?.isReread));
+    setDraftTags((existingLog?.tags ?? []).join(', '));
+    setDraftRating(existingLog?.rating ?? 0);
+    setDraftIsFav(Boolean(existingLog?.isFavorite));
+    setDraftQuotes(existingLog?.quotes ?? []);
+    setQuoteComposerOpen(false);
+    setNewQuoteText('');
+    setNewQuotePage('');
+    setEditorOpen(true);
+  };
+
+  const handleAddDraftQuote = () => {
+    const clean = newQuoteText.trim();
+    if (!clean) return;
+    setDraftQuotes((prev) => [
+      ...prev,
+      { id: nextQuoteId(), text: clean, page: newQuotePage.trim() || undefined },
+    ]);
+    setNewQuoteText('');
+    setNewQuotePage('');
+    setQuoteComposerOpen(false);
+  };
+
+  const handleRemoveDraftQuote = (qid: string) => {
+    setDraftQuotes((prev) => prev.filter((q) => q.id !== qid));
+  };
+
+  const saveReview = () => {
+    const parsedTags = draftTags
+      .split(',')
+      .map((t) => t.trim().replace(/^#+/, ''))
+      .filter(Boolean)
+      .slice(0, 8);
+    const finalQuotes = newQuoteText.trim()
+      ? [
+          ...draftQuotes,
+          { id: nextQuoteId(), text: newQuoteText.trim(), page: newQuotePage.trim() || undefined },
+        ]
+      : draftQuotes;
+
+    saveDiaryEntry(book, {
+      isRead: draftIsRead,
+      readDate: draftReadDate.trim() || todayFormattedTr(),
+      isReread: draftIsReread,
+      review: draftReview,
+      tags: parsedTags,
+      quotes: finalQuotes,
+      rating: draftRating,
+      isFavorite: draftIsFav,
+    });
+    if (Platform.OS !== 'web') {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
+    setEditorOpen(false);
+  };
+
+  const handleDeleteDiary = () => {
+    removeBook(book.id);
+    setEditorOpen(false);
+  };
+
+  const displayTitle = formatBookTitle(book.title, book.language);
+
+  const handleShare = () => {
+    const url = `https://openlibrary.org/works/${book.id}`;
+    void Share.share({
+      message: `${displayTitle} — ${book.authors.join(', ')}\n${url}`,
+      url,
+    }).catch(() => undefined);
+  };
+
+  const encodedQuery = encodeURIComponent(displayTitle);
+  const publisherLower = (book.publisher ?? '').toLocaleLowerCase('tr-TR');
+  const publisherStore = publisherLower.includes('yapı kredi')
+    ? { label: 'Yapı Kredi Yayınları', url: `https://www.yapikrediyayinlari.com.tr/arama?q=${encodedQuery}` }
+    : publisherLower.includes('iş bankası')
+      ? { label: 'İş Bankası Kültür', url: `https://www.iskultur.com.tr/arama?q=${encodedQuery}` }
+      : publisherLower.includes('can yayın')
+        ? { label: 'Can Yayınları', url: `https://www.canyayinlari.com/arama?q=${encodedQuery}` }
+        : { label: 'D&R', url: `https://www.dr.com.tr/search?q=${encodedQuery}` };
+
+  const buyStores: { label: string; url: string }[] = [
+    { label: 'Kitapyurdu', url: `https://www.kitapyurdu.com/index.php?route=product/search&filter_name=${encodedQuery}` },
+    { label: 'BKM Kitap', url: `https://www.bkmkitap.com/arama?q=${encodedQuery}` },
+    { label: 'İdefix', url: `https://www.idefix.com/arama/?q=${encodedQuery}` },
+    publisherStore,
+  ];
+
+  const isRead = existingLog?.shelf === 'read';
+  const isWant = existingLog?.shelf === 'want_to_read';
+  const isFav = Boolean(existingLog?.isFavorite);
+  const rating = existingLog?.rating ?? 0;
+  const review = existingLog?.review;
+  const savedQuotes = existingLog?.quotes ?? [];
+  const savedTags = existingLog?.tags ?? [];
+  const description = book.description ?? '';
+  const longDescription = description.length > 300;
+
+  const mainActions: {
+    key: string;
+    label: string;
+    active: boolean;
+    tint: string;
+    icon: IconName;
+    iconActive: IconName;
+    onPress: () => void;
+  }[] = [
+    {
+      key: 'read',
+      label: 'Okudum',
+      active: isRead,
+      tint: colors.accent,
+      icon: 'eye-outline',
+      iconActive: 'eye',
+      onPress: () => handleShelfPress('read'),
+    },
+    {
+      key: 'fav',
+      label: 'Beğen',
+      active: isFav,
+      tint: colors.favorite,
+      icon: 'heart-outline',
+      iconActive: 'heart',
+      onPress: () => {
+        haptic();
+        toggleFavorite(book);
+      },
+    },
+    {
+      key: 'want',
+      label: 'Okuyacağım',
+      active: isWant,
+      tint: colors.want,
+      icon: 'time-outline',
+      iconActive: 'time',
+      onPress: () => handleShelfPress('want_to_read'),
+    },
+  ];
+
+  /* ---------- Sections ---------- */
+
+  const posterColumn = (
+    <View style={[styles.posterCol, isWide && styles.posterColWide]}>
+      <View style={[styles.posterShadow, { borderColor: colors.border }]}>
+        <BookCover
+          uri={book.coverUrl}
+          title={displayTitle}
+          author={book.authors[0]}
+          width={isWide ? 186 : 124}
+          height={isWide ? 278 : 186}
+          borderRadius={6}
+        />
+      </View>
+
+      <View style={styles.miniStats}>
+        <View style={styles.miniStat}>
+          <Ionicons name="eye" size={13} color={colors.want} />
+          <Text style={[styles.miniStatText, { color: colors.textMuted }]}>{isRead ? 1 : 0}</Text>
+        </View>
+        <View style={styles.miniStat}>
+          <Ionicons name="list" size={13} color={colors.accent} />
+          <Text style={[styles.miniStatText, { color: colors.textMuted }]}>{isWant ? 1 : 0}</Text>
+        </View>
+        <View style={styles.miniStat}>
+          <Ionicons name="heart" size={13} color={colors.favorite} />
+          <Text style={[styles.miniStatText, { color: colors.textMuted }]}>{isFav ? 1 : 0}</Text>
+        </View>
+      </View>
+
+      <View style={[styles.box, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.boxHeader, { borderBottomColor: colors.border }]}>
+          <Text style={[styles.boxTitle, { color: colors.textSecondary }]}>Nereden Satın Alınır</Text>
+          <Ionicons name="bag-handle-outline" size={14} color={colors.accent} />
+        </View>
+        <View style={styles.sourcesList}>
+          {buyStores.map((store, idx) => (
+            <Pressable
+              key={store.label}
+              onPress={() => void Linking.openURL(store.url)}
+              style={({ pressed }) => [
+                styles.sourceRow,
+                idx < buyStores.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+                pressed && { opacity: 0.65 },
+              ]}>
+              <Text style={[styles.sourceLabel, { color: colors.text }]}>{store.label}</Text>
+              <Ionicons name="open-outline" size={12} color={colors.accent} />
+            </Pressable>
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+
+  const titleBlock = (
+    <>
+      <Text style={[styles.title, { color: colors.text, fontFamily: Fonts?.display }]}>
+        {displayTitle}
+      </Text>
+      <View style={styles.subRow}>
+        {book.publishYear ? (
+          <Text style={[styles.yearLink, { color: colors.text, textDecorationColor: colors.textMuted }]}>
+            {book.publishYear}
+          </Text>
+        ) : null}
+        {book.publisher ? (
+          <Text style={[styles.subMuted, { color: colors.accent, fontWeight: '700' }]}>
+            {book.publisher}
+          </Text>
+        ) : null}
+        {book.pageCount ? (
+          <Text style={[styles.subMuted, { color: colors.textMuted }]}>{book.pageCount} sayfa</Text>
+        ) : null}
+        <Text style={[styles.subMuted, { color: colors.textMuted }]}>Yazar</Text>
+        <Text style={[styles.yearLink, { color: colors.text, textDecorationColor: colors.textMuted }]}>
+          {book.authors.join(', ')}
+        </Text>
+      </View>
+    </>
+  );
+
+  const bodyBlock = (
+    <>
+      {isLoadingDetails ? (
+        <ActivityIndicator size="small" color={colors.accent} style={styles.loader} />
+      ) : description ? (
+        <>
+          <Text
+            numberOfLines={expanded || !longDescription ? undefined : 6}
+            style={[styles.description, { color: colors.textSecondary }]}>
+            {description}
+          </Text>
+          {longDescription ? (
+            <Pressable onPress={() => setExpanded((v) => !v)} hitSlop={8}>
+              <Text style={[styles.moreText, { color: colors.accent }]}>
+                {expanded ? 'Daha az göster' : 'Devamını oku'}
+              </Text>
+            </Pressable>
+          ) : null}
+          {book.descriptionLang === 'en' && book.language !== 'eng' ? (
+            <Text style={[styles.mutedItalic, { color: colors.textMuted }]}>
+              Çeviri şu an yapılamadı, özgün metin gösteriliyor.
+            </Text>
+          ) : null}
+        </>
+      ) : (
+        <Text style={[styles.mutedItalic, { color: colors.textMuted }]}>
+          Bu kitap için özet bilgisi bulunamadı.
+        </Text>
+      )}
+
+      {(() => {
+        const displaySubjects = hasUntranslatedSubjects(book.subjects)
+          ? mapKnownSubjectsSync(book.subjects, 6)
+          : (book.subjects ?? []);
+        return displaySubjects.length > 0 ? (
+          <View style={styles.subjectsWrap}>
+            {displaySubjects.map((sub) => (
+              <View
+                key={sub}
+                style={[styles.subjectChip, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <Text style={[styles.subjectText, { color: colors.textSecondary }]}>{sub}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null;
+      })()}
+
+      {/* Reviews */}
+      <View style={[styles.sectionHeader, { borderBottomColor: colors.border }]}>
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>İncelemeler</Text>
+      </View>
+      {review || savedQuotes.length > 0 ? (
+        <View style={styles.reviewCard}>
+          <View style={[styles.avatar, { backgroundColor: colors.accentSoft }]}>
+            <Text style={[styles.avatarLetter, { color: colors.accent }]}>
+              {profileName.charAt(0).toUpperCase()}
+            </Text>
+          </View>
+          <View style={styles.reviewBody}>
+            <View style={styles.reviewHead}>
+              <Text style={[styles.reviewer, { color: colors.text }]}>{profileName}</Text>
+              {rating > 0 ? <StarRating rating={rating} readonly size={13} /> : null}
+              {isFav ? <Ionicons name="heart" size={13} color={colors.favorite} /> : null}
+              {existingLog?.isReread ? (
+                <View style={[styles.rereadBadge, { backgroundColor: colors.wantSoft }]}>
+                  <Text style={[styles.rereadBadgeText, { color: colors.want }]}>Tekrar Okuma</Text>
+                </View>
+              ) : null}
+            </View>
+            {review ? <Text style={[styles.reviewText, { color: colors.text }]}>{review}</Text> : null}
+            {savedQuotes.length > 0 ? (
+              <View style={styles.savedQuotesList}>
+                {savedQuotes.map((q) => (
+                  <View
+                    key={q.id}
+                    style={[
+                      styles.savedQuoteCard,
+                      {
+                        backgroundColor: colors.surface,
+                        borderLeftColor: colors.accent,
+                        borderColor: colors.border,
+                      },
+                    ]}>
+                    <Text style={[styles.savedQuoteText, { color: colors.text }]}>“{q.text}”</Text>
+                    {q.page ? (
+                      <Text style={[styles.savedQuotePage, { color: colors.textMuted }]}>
+                        — s. {q.page}
+                      </Text>
+                    ) : null}
+                  </View>
+                ))}
+              </View>
+            ) : null}
+            {savedTags.length > 0 ? (
+              <View style={styles.savedTagsRow}>
+                {savedTags.map((t) => (
+                  <View
+                    key={t}
+                    style={[
+                      styles.savedTagChip,
+                      { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+                    ]}>
+                    <Text style={[styles.savedTagText, { color: colors.textSecondary }]}>#{t}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+            <View style={styles.reviewMeta}>
+              <Text style={[styles.reviewDate, { color: colors.textMuted }]}>
+                {existingLog?.readDate || formatDate(existingLog?.updatedAt)}
+              </Text>
+              <Pressable onPress={openEditor} hitSlop={8}>
+                <Text style={[styles.moreText, { color: colors.accent }]}>Düzenle</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      ) : (
+        <Pressable onPress={openEditor} style={styles.emptyReview}>
+          <Text style={[styles.mutedItalic, { color: colors.textMuted }]}>
+            Henüz inceleme veya alıntı yok. Bu kitap hakkında ilk notunu sen ekle.
+          </Text>
+          <Text style={[styles.moreText, { color: colors.accent }]}>İnceleme veya alıntı ekle</Text>
+        </Pressable>
+      )}
+    </>
+  );
+
+  const rows: { key: string; label: string; icon: IconName; onPress: () => void; danger?: boolean }[] = [
+    { key: 'activity', label: showActivity ? 'Etkinliğini gizle' : 'Etkinliğini göster', icon: 'pulse-outline', onPress: () => setShowActivity((v) => !v) },
+    { key: 'review', label: review ? 'İncelemeni düzenle…' : 'İnceleme yaz veya kaydet…', icon: 'create-outline', onPress: openEditor },
+    { key: 'lists', label: 'Listelere ekle…', icon: 'albums-outline', onPress: () => setListsOpen(true) },
+    { key: 'share', label: 'Paylaş', icon: 'share-outline', onPress: handleShare },
+  ];
+
+  const actionPanel = (
+    <View style={[styles.sideCol, isWide && styles.sideColWide]}>
+      <View style={[styles.panel, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
+        <View style={styles.panelActions}>
+          {mainActions.map((a) => (
+            <Pressable key={a.key} onPress={a.onPress} style={styles.panelAction}>
+              <Ionicons
+                name={a.active ? a.iconActive : a.icon}
+                size={34}
+                color={a.active ? a.tint : colors.textSecondary}
+              />
+              <Text style={[styles.panelActionLabel, { color: a.active ? a.tint : colors.textSecondary }]}>
+                {a.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <View style={[styles.rule, { backgroundColor: colors.border }]} />
+
+        <View style={styles.rateBlock}>
+          <Text style={[styles.rateLabel, { color: colors.textSecondary }]}>
+            {rating > 0 ? `Puanın · ${rating} / 5` : 'Puan ver'}
+          </Text>
+          <StarRating rating={rating} onChange={(v) => setRating(book, v)} size={34} allowHalf />
+        </View>
+
+        {showActivity ? (
+          <>
+            <View style={[styles.rule, { backgroundColor: colors.border }]} />
+            <View style={styles.activityBox}>
+              <Text style={[styles.activityLine, { color: colors.text }]}>
+                Durum: {isRead ? 'Okudum' : isWant ? 'Okuyacağım' : 'Rafta değil'}
+              </Text>
+              <Text style={[styles.activityLine, { color: colors.text }]}>
+                Puan: {rating > 0 ? `${rating} / 5` : '—'}
+              </Text>
+              <Text style={[styles.activityLine, { color: colors.text }]}>
+                Favori: {isFav ? 'Evet' : 'Hayır'}
+              </Text>
+              {existingLog ? (
+                <Text style={[styles.activityDate, { color: colors.textMuted }]}>
+                  Son güncelleme: {formatDate(existingLog.updatedAt)}
+                </Text>
+              ) : null}
+            </View>
+          </>
+        ) : null}
+
+        {rows.map((r) => (
+          <React.Fragment key={r.key}>
+            <View style={[styles.rule, { backgroundColor: colors.border }]} />
+            <Pressable onPress={r.onPress} style={styles.panelRow}>
+              <Text style={[styles.panelRowText, { color: colors.text }]}>{r.label}</Text>
+            </Pressable>
+          </React.Fragment>
+        ))}
+      </View>
+
+      {/* Ratings */}
+      <View style={[styles.sectionHeader, { borderBottomColor: colors.border }]}>
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Puanlar</Text>
+        <Text style={[styles.sectionSub, { color: colors.textMuted }]}>
+          {rating > 0 ? '1 puan' : 'henüz puan yok'}
+        </Text>
+      </View>
+      <View style={styles.histogram}>
+        {[0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map((v) => {
+          const active = rating === v;
+          return (
+            <View key={v} style={styles.histCol}>
+              <View
+                style={[
+                  styles.histBar,
+                  {
+                    height: active ? 44 : 6,
+                    backgroundColor: active ? colors.star : colors.border,
+                  },
+                ]}
+              />
+            </View>
+          );
+        })}
+      </View>
+      <View style={styles.histFoot}>
+        <Ionicons name="star" size={11} color={colors.textMuted} />
+        <View style={{ flex: 1 }} />
+        <Text style={[styles.histAvg, { color: colors.text }]}>
+          {rating > 0 ? rating.toFixed(1) : '—'}
+        </Text>
+        <View style={{ flex: 1 }} />
+        <Ionicons name="star" size={11} color={colors.textMuted} />
+        <Ionicons name="star" size={11} color={colors.textMuted} />
+        <Ionicons name="star" size={11} color={colors.textMuted} />
+        <Ionicons name="star" size={11} color={colors.textMuted} />
+        <Ionicons name="star" size={11} color={colors.textMuted} />
+      </View>
+    </View>
+  );
+
+  return (
+    <View style={[styles.flex, { backgroundColor: colors.background }]}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {/* Backdrop */}
+        <BookBackdrop coverUrl={book.coverUrl} height={180} />
+
+        {isWide ? (
+          <View style={styles.wideRow}>
+            {posterColumn}
+            <View style={styles.infoCol}>
+              {titleBlock}
+              {bodyBlock}
+            </View>
+            {actionPanel}
+          </View>
+        ) : (
+          <View style={styles.narrowWrap}>
+            <View style={styles.narrowTop}>
+              {posterColumn}
+              <View style={styles.narrowTitleWrap}>{titleBlock}</View>
+            </View>
+            <View style={styles.infoCol}>{bodyBlock}</View>
+            {actionPanel}
+          </View>
+        )}
+      </ScrollView>
+
+      {/* Letterboxd-inspired Diary / Review & Quote Editor Modal */}
+      <Modal visible={editorOpen} animationType="fade" transparent onRequestClose={() => setEditorOpen(false)}>
+        <KeyboardAvoidingView style={styles.diaryModalWrap} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <Pressable style={styles.modalBackdrop} onPress={() => setEditorOpen(false)} />
+          <View
+            style={[
+              styles.diaryCard,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}>
+            {/* Modal Header */}
+            <View style={[styles.diaryHeader, { borderBottomColor: colors.border }]}>
+              <Text style={[styles.diaryHeaderTitle, { color: colors.text }]}>
+                {existingLog ? 'Günlük Kaydını Düzenle' : 'Okuma Günlüğüne Kaydet'}
+              </Text>
+              <Pressable onPress={() => setEditorOpen(false)} hitSlop={8} accessibilityLabel="Kapat">
+                <Ionicons name="close" size={20} color={colors.textSecondary} />
+              </Pressable>
+            </View>
+
+            {/* Two-column body */}
+            <ScrollView
+              style={styles.diaryScroll}
+              contentContainerStyle={styles.diaryScrollContent}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}>
+              <View style={[styles.diaryColumns, isWide && styles.diaryColumnsWide]}>
+                {/* Left cover */}
+                <View style={styles.diaryCoverCol}>
+                  <BookCover
+                    uri={book.coverUrl}
+                    title={displayTitle}
+                    author={book.authors[0]}
+                    width={isWide ? 142 : 96}
+                    height={isWide ? 213 : 144}
+                    borderRadius={6}
+                  />
+                </View>
+
+                {/* Right form */}
+                <View style={styles.diaryFormCol}>
+                  <View style={styles.diaryTitleRow}>
+                    <Text style={[styles.diaryBookTitle, { color: colors.text }]}>
+                      {displayTitle}
+                    </Text>
+                    {book.publishYear ? (
+                      <Text style={[styles.diaryBookYear, { color: colors.textMuted }]}>
+                        {book.publishYear}
+                      </Text>
+                    ) : null}
+                  </View>
+
+                  {/* Checkboxes row: Read on [date] + Read before */}
+                  <View style={styles.checkRow}>
+                    <Pressable
+                      onPress={() => setDraftIsRead((v) => !v)}
+                      style={styles.checkItem}
+                      hitSlop={6}>
+                      <Ionicons
+                        name={draftIsRead ? 'checkbox' : 'square-outline'}
+                        size={18}
+                        color={draftIsRead ? colors.accent : colors.textMuted}
+                      />
+                      <Text style={[styles.checkLabel, { color: colors.text }]}>Okundu</Text>
+                    </Pressable>
+
+                    {draftIsRead ? (
+                      <TextInput
+                        value={draftReadDate}
+                        onChangeText={setDraftReadDate}
+                        placeholder="11 Ara 2026"
+                        placeholderTextColor={colors.textMuted}
+                        style={[
+                          styles.dateChipInput,
+                          {
+                            backgroundColor: colors.surfaceElevated,
+                            borderColor: colors.border,
+                            color: colors.text,
+                          },
+                        ]}
+                      />
+                    ) : null}
+
+                    <Pressable
+                      onPress={() => setDraftIsReread((v) => !v)}
+                      style={styles.checkItem}
+                      hitSlop={6}>
+                      <Ionicons
+                        name={draftIsReread ? 'checkbox' : 'square-outline'}
+                        size={18}
+                        color={draftIsReread ? colors.want : colors.textMuted}
+                      />
+                      <Text style={[styles.checkLabel, { color: colors.textSecondary }]}>
+                        Daha önce okudum
+                      </Text>
+                    </Pressable>
+                  </View>
+
+                  {/* Review textarea */}
+                  <TextInput
+                    value={draftReview}
+                    onChangeText={setDraftReview}
+                    placeholder="İnceleme ekle…"
+                    placeholderTextColor={colors.textMuted}
+                    multiline
+                    textAlignVertical="top"
+                    style={[
+                      styles.diaryReviewInput,
+                      {
+                        color: colors.text,
+                        backgroundColor: colors.background,
+                        borderColor: colors.border,
+                      },
+                    ]}
+                  />
+
+                  {/* Quotes ("Alıntı Ekle") section */}
+                  <View style={styles.quotesBlock}>
+                    <View style={styles.quotesHeadRow}>
+                      <Text style={[styles.diaryFieldLabel, { color: colors.textSecondary }]}>
+                        Alıntılar {draftQuotes.length > 0 ? `(${draftQuotes.length})` : ''}
+                      </Text>
+                      <Pressable
+                        onPress={() => setQuoteComposerOpen((v) => !v)}
+                        style={({ pressed }) => [
+                          styles.addQuotePill,
+                          {
+                            backgroundColor: colors.accentSoft,
+                            borderColor: colors.accent,
+                          },
+                          pressed && { opacity: 0.75 },
+                        ]}>
+                        <Ionicons
+                          name={quoteComposerOpen ? 'remove' : 'add'}
+                          size={14}
+                          color={colors.accent}
+                        />
+                        <Text style={[styles.addQuotePillText, { color: colors.accent }]}>
+                          Alıntı Ekle
+                        </Text>
+                      </Pressable>
+                    </View>
+
+                    {quoteComposerOpen ? (
+                      <View
+                        style={[
+                          styles.quoteComposerBox,
+                          { backgroundColor: colors.background, borderColor: colors.border },
+                        ]}>
+                        <TextInput
+                          value={newQuoteText}
+                          onChangeText={setNewQuoteText}
+                          placeholder="Kitaptan altını çizdiğin bir cümleyi yaz…"
+                          placeholderTextColor={colors.textMuted}
+                          multiline
+                          textAlignVertical="top"
+                          style={[styles.quoteTextInput, { color: colors.text }]}
+                        />
+                        <View style={styles.quoteComposerFoot}>
+                          <TextInput
+                            value={newQuotePage}
+                            onChangeText={setNewQuotePage}
+                            placeholder="Sayfa (ör. 42)"
+                            placeholderTextColor={colors.textMuted}
+                            style={[
+                              styles.quotePageInput,
+                              {
+                                color: colors.text,
+                                backgroundColor: colors.surface,
+                                borderColor: colors.border,
+                              },
+                            ]}
+                          />
+                          <Pressable
+                            onPress={handleAddDraftQuote}
+                            disabled={!newQuoteText.trim()}
+                            style={[
+                              styles.quoteAddBtn,
+                              {
+                                backgroundColor: newQuoteText.trim()
+                                  ? colors.accent
+                                  : colors.border,
+                              },
+                            ]}>
+                            <Text
+                              style={[
+                                styles.quoteAddBtnText,
+                                {
+                                  color: newQuoteText.trim()
+                                    ? colors.onAccent
+                                    : colors.textMuted,
+                                },
+                              ]}>
+                              Ekle
+                            </Text>
+                          </Pressable>
+                        </View>
+                      </View>
+                    ) : null}
+
+                    {draftQuotes.map((q) => (
+                      <View
+                        key={q.id}
+                        style={[
+                          styles.draftQuoteRow,
+                          {
+                            backgroundColor: colors.background,
+                            borderLeftColor: colors.accent,
+                            borderColor: colors.border,
+                          },
+                        ]}>
+                        <View style={styles.draftQuoteTextCol}>
+                          <Text style={[styles.draftQuoteText, { color: colors.text }]}>
+                            “{q.text}”
+                          </Text>
+                          {q.page ? (
+                            <Text style={[styles.savedQuotePage, { color: colors.textMuted }]}>
+                              s. {q.page}
+                            </Text>
+                          ) : null}
+                        </View>
+                        <Pressable
+                          onPress={() => handleRemoveDraftQuote(q.id)}
+                          hitSlop={8}
+                          accessibilityLabel="Alıntıyı sil">
+                          <Ionicons name="close-circle-outline" size={17} color={colors.textMuted} />
+                        </Pressable>
+                      </View>
+                    ))}
+                  </View>
+
+                  {/* Bottom controls row: Tags | Rating | Like */}
+                  <View style={[styles.bottomMetaRow, isWide && styles.bottomMetaRowWide]}>
+                    <View style={styles.tagsCol}>
+                      <View style={styles.labelHintRow}>
+                        <Text style={[styles.diaryFieldLabel, { color: colors.textSecondary }]}>
+                          Etiketler
+                        </Text>
+                        <Text style={[styles.labelHint, { color: colors.textMuted }]}>
+                          virgülle ayır
+                        </Text>
+                      </View>
+                      <TextInput
+                        value={draftTags}
+                        onChangeText={setDraftTags}
+                        placeholder="ör. klasikler, başucu"
+                        placeholderTextColor={colors.textMuted}
+                        style={[
+                          styles.tagsInput,
+                          {
+                            color: colors.text,
+                            backgroundColor: colors.background,
+                            borderColor: colors.border,
+                          },
+                        ]}
+                      />
+                    </View>
+
+                    <View style={styles.ratingCol}>
+                      <View style={styles.labelHintRow}>
+                        <Text style={[styles.diaryFieldLabel, { color: colors.textSecondary }]}>
+                          Puan
+                        </Text>
+                        {draftRating > 0 ? (
+                          <Text style={[styles.labelHint, { color: colors.textMuted }]}>
+                            {draftRating} / 5
+                          </Text>
+                        ) : null}
+                      </View>
+                      <StarRating
+                        rating={draftRating}
+                        onChange={setDraftRating}
+                        size={24}
+                        allowHalf
+                      />
+                    </View>
+
+                    <View style={styles.likeCol}>
+                      <Text style={[styles.diaryFieldLabel, { color: colors.textSecondary }]}>
+                        Beğen
+                      </Text>
+                      <Pressable
+                        onPress={() => setDraftIsFav((v) => !v)}
+                        hitSlop={8}
+                        style={styles.likeBtn}>
+                        <Ionicons
+                          name={draftIsFav ? 'heart' : 'heart-outline'}
+                          size={24}
+                          color={draftIsFav ? colors.favorite : colors.textMuted}
+                        />
+                      </Pressable>
+                    </View>
+                  </View>
+                </View>
+              </View>
+            </ScrollView>
+
+            {/* Modal Footer: Delete & Save */}
+            <View style={[styles.diaryFooter, { borderTopColor: colors.border }]}>
+              {existingLog ? (
+                <Pressable
+                  onPress={handleDeleteDiary}
+                  style={[
+                    styles.diaryDeleteBtn,
+                    { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+                  ]}>
+                  <Text style={[styles.diaryDeleteText, { color: colors.textSecondary }]}>
+                    Sil
+                  </Text>
+                </Pressable>
+              ) : (
+                <Pressable
+                  onPress={() => setEditorOpen(false)}
+                  style={[
+                    styles.diaryDeleteBtn,
+                    { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+                  ]}>
+                  <Text style={[styles.diaryDeleteText, { color: colors.textSecondary }]}>
+                    Vazgeç
+                  </Text>
+                </Pressable>
+              )}
+              <Pressable
+                onPress={saveReview}
+                style={({ pressed }) => [
+                  styles.diarySaveBtn,
+                  { backgroundColor: colors.want },
+                  pressed && { opacity: 0.85 },
+                ]}>
+                <Text style={[styles.diarySaveText, { color: colors.onWant }]}>Kaydet</Text>
+              </Pressable>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      {/* Add to lists */}
+      <Modal visible={listsOpen} animationType="fade" transparent onRequestClose={() => setListsOpen(false)}>
+        <View style={styles.modalWrap}>
+          <Pressable style={styles.modalBackdrop} onPress={() => setListsOpen(false)} />
+          <View style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Text style={[styles.sheetLabel, { color: colors.textMuted }]}>Listelere Ekle</Text>
+            {(
+              [
+                ['Okuduklarım', isRead, 'checkmark-circle', colors.accent, () => handleShelfPress('read')],
+                ['Okuyacağım', isWant, 'time', colors.want, () => handleShelfPress('want_to_read')],
+                ['Favorilerim', isFav, 'heart', colors.favorite, () => { haptic(); toggleFavorite(book); }],
+              ] as [string, boolean, IconName, string, () => void][]
+            ).map(([label, on, icon, tint, onPress]) => (
+              <Pressable
+                key={label}
+                onPress={onPress}
+                style={[styles.listRow, { borderBottomColor: colors.border }]}>
+                <Ionicons name={icon} size={22} color={on ? tint : colors.textMuted} />
+                <Text style={[styles.listRowText, { color: colors.text }]}>{label}</Text>
+                <Ionicons
+                  name={on ? 'checkbox' : 'square-outline'}
+                  size={22}
+                  color={on ? tint : colors.textMuted}
+                />
+              </Pressable>
+            ))}
+            <Pressable onPress={() => setListsOpen(false)} style={[styles.saveBtn, styles.doneBtn, { backgroundColor: colors.accent }]}>
+              <Text style={[styles.saveBtnText, { color: colors.onAccent }]}>Tamam</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
+  missingText: { fontSize: 15 },
+  content: { paddingBottom: 48 },
+
+
+  wideRow: {
+    flexDirection: 'row',
+    gap: 24,
+    paddingHorizontal: 16,
+    marginTop: -156,
+    alignItems: 'flex-start',
+    maxWidth: PAGE_MAX_WIDTH,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  narrowWrap: {
+    paddingHorizontal: 16,
+    marginTop: -140,
+    gap: 16,
+    width: '100%',
+    maxWidth: 720,
+    alignSelf: 'center',
+  },
+  narrowTop: { flexDirection: 'row', gap: 16, alignItems: 'flex-start' },
+  narrowTitleWrap: { flex: 1, paddingTop: 12 },
+
+  posterCol: { width: 124, gap: 8 },
+  posterColWide: { width: 186 },
+  sourcesList: { paddingHorizontal: 10 },
+  sourceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 6,
+  },
+  sourceLabel: { fontSize: 12, fontWeight: '600' },
+  posterShadow: {
+    borderRadius: 7,
+    borderWidth: 1,
+    shadowColor: '#000',
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 8,
+    overflow: 'hidden',
+  },
+  miniStats: { flexDirection: 'row', justifyContent: 'center', gap: 14 },
+  miniStat: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  miniStatText: { fontSize: 11, fontWeight: '700' },
+
+  box: { borderWidth: 1, borderRadius: 6, overflow: 'hidden' },
+  boxHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  boxTitle: { fontSize: 11, fontWeight: '800', letterSpacing: 0.2 },
+  previewBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  previewText: { fontSize: 11, fontWeight: '700' },
+  boxBody: { fontSize: 12, paddingHorizontal: 10, paddingVertical: 10 },
+  boxFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  boxLink: { fontSize: 11, fontWeight: '700' },
+  boxFooterNote: { fontSize: 10, fontWeight: '600' },
+
+  infoCol: { flex: 1, gap: 10 },
+  title: { fontSize: 30, fontWeight: '800', lineHeight: 36, letterSpacing: -0.4 },
+  subRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 8 },
+  yearLink: { fontSize: 14, fontWeight: '600', textDecorationLine: 'underline' },
+  subMuted: { fontSize: 13, fontWeight: '500' },
+  description: { fontSize: 17, lineHeight: 26, marginTop: 6 },
+  mutedItalic: { fontSize: 13, fontStyle: 'italic', lineHeight: 19 },
+  moreText: { fontSize: 13, fontWeight: '700' },
+  loader: { alignSelf: 'flex-start', marginVertical: 8 },
+  subjectsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
+  subjectChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 4, borderWidth: 1 },
+  subjectText: { fontSize: 12, fontWeight: '600' },
+
+  sideCol: { gap: 12 },
+  sideColWide: { width: 280 },
+  panel: { borderWidth: 1, borderRadius: 6, overflow: 'hidden' },
+  panelActions: { flexDirection: 'row', paddingVertical: 14, paddingHorizontal: 6 },
+  panelAction: { flex: 1, alignItems: 'center', gap: 6 },
+  panelActionLabel: { fontSize: 12, fontWeight: '600', textAlign: 'center' },
+  rule: { height: StyleSheet.hairlineWidth },
+  rateBlock: { alignItems: 'center', gap: 8, paddingVertical: 12 },
+  rateLabel: { fontSize: 12, fontWeight: '600' },
+  panelRow: { alignItems: 'center', paddingVertical: 14 },
+  panelRowText: { fontSize: 14, fontWeight: '500' },
+  activityBox: { padding: 14, gap: 4 },
+  activityLine: { fontSize: 13, fontWeight: '500' },
+  activityDate: { fontSize: 12, marginTop: 4 },
+
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    marginTop: 18,
+    paddingBottom: 6,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  sectionTitle: { fontSize: 13, fontWeight: '800', letterSpacing: 0.2 },
+  sectionSub: { fontSize: 11, fontWeight: '600' },
+  histogram: { flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 48 },
+  histCol: { flex: 1, justifyContent: 'flex-end' },
+  histBar: { width: '100%', borderRadius: 2 },
+  histFoot: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  histAvg: { fontSize: 20, fontWeight: '800' },
+
+  reviewCard: { flexDirection: 'row', gap: 12, paddingTop: 4 },
+  avatar: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  avatarLetter: { fontSize: 16, fontWeight: '800' },
+  reviewBody: { flex: 1, gap: 6 },
+  reviewHead: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  reviewer: { fontSize: 14, fontWeight: '800' },
+  reviewText: { fontSize: 14, lineHeight: 21 },
+  reviewMeta: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  reviewDate: { fontSize: 12 },
+  emptyReview: { gap: 6, paddingVertical: 4 },
+
+  modalWrap: { flex: 1, justifyContent: 'flex-end' },
+  modalBackdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.55)' },
+  sheet: {
+    padding: 16,
+    gap: 14,
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
+    borderWidth: 1,
+    borderBottomWidth: 0,
+    width: '100%',
+    maxWidth: 560,
+    alignSelf: 'center',
+  },
+  sheetHeader: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  sheetTitleWrap: { flex: 1, gap: 2 },
+  sheetLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 0.2 },
+  sheetTitle: { fontSize: 18, fontWeight: '800' },
+  sheetRating: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  sheetHeart: { padding: 4 },
+  reviewInput: {
+    borderWidth: 1,
+    borderRadius: 10,
+    padding: 12,
+    minHeight: 120,
+    maxHeight: 220,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  sheetActions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 8 },
+  cancelBtn: { paddingHorizontal: 14, paddingVertical: 10 },
+  cancelText: { fontSize: 14, fontWeight: '700' },
+  saveBtn: { paddingHorizontal: 22, paddingVertical: 11, borderRadius: 9 },
+  saveBtnText: { fontSize: 14, fontWeight: '800', textAlign: 'center' },
+  doneBtn: { marginTop: 4 },
+  listRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 13,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  listRowText: { flex: 1, fontSize: 15, fontWeight: '600' },
+
+  /* Saved quotes & tags on detail page */
+  rereadBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  rereadBadgeText: { fontSize: 10.5, fontWeight: '700' },
+  savedQuotesList: { gap: 8, marginTop: 4 },
+  savedQuoteCard: {
+    borderWidth: 1,
+    borderLeftWidth: 3,
+    borderRadius: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    gap: 4,
+  },
+  savedQuoteText: { fontSize: 13.5, fontStyle: 'italic', lineHeight: 20 },
+  savedQuotePage: { fontSize: 11.5, fontWeight: '600' },
+  savedTagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 },
+  savedTagChip: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 4,
+    borderWidth: 1,
+  },
+  savedTagText: { fontSize: 11.5, fontWeight: '600' },
+
+  /* Letterboxd-inspired diary/review modal */
+  diaryModalWrap: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 16,
+  },
+  diaryCard: {
+    width: '100%',
+    maxWidth: 680,
+    maxHeight: '90%',
+    borderRadius: 10,
+    borderWidth: 1,
+    overflow: 'hidden',
+    shadowColor: '#1B1716',
+    shadowOpacity: 0.35,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 12,
+  },
+  diaryHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+  },
+  diaryHeaderTitle: { fontSize: 16, fontWeight: '800' },
+  diaryScroll: { flexGrow: 0 },
+  diaryScrollContent: { padding: 20 },
+  diaryColumns: { gap: 18 },
+  diaryColumnsWide: { flexDirection: 'row', alignItems: 'flex-start', gap: 22 },
+  diaryCoverCol: { alignSelf: 'flex-start' },
+  diaryFormCol: { flex: 1, gap: 14 },
+  diaryTitleRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 },
+  diaryBookTitle: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
+  diaryBookYear: { fontSize: 15, fontWeight: '500' },
+  checkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  checkItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  checkLabel: { fontSize: 13, fontWeight: '600' },
+  dateChipInput: {
+    borderWidth: 1,
+    borderRadius: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    fontSize: 12.5,
+    fontWeight: '700',
+    minWidth: 96,
+  },
+  diaryReviewInput: {
+    borderWidth: 1,
+    borderRadius: 6,
+    padding: 12,
+    minHeight: 118,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  quotesBlock: { gap: 8 },
+  quotesHeadRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  diaryFieldLabel: { fontSize: 12.5, fontWeight: '700' },
+  addQuotePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  addQuotePillText: { fontSize: 12, fontWeight: '700' },
+  quoteComposerBox: {
+    borderWidth: 1,
+    borderRadius: 6,
+    padding: 10,
+    gap: 8,
+  },
+  quoteTextInput: {
+    minHeight: 56,
+    fontSize: 13.5,
+    lineHeight: 19,
+  },
+  quoteComposerFoot: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  quotePageInput: {
+    borderWidth: 1,
+    borderRadius: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    fontSize: 12.5,
+    width: 120,
+  },
+  quoteAddBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 5,
+  },
+  quoteAddBtnText: { fontSize: 12.5, fontWeight: '800' },
+  draftQuoteRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    borderWidth: 1,
+    borderLeftWidth: 3,
+    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  draftQuoteTextCol: { flex: 1, gap: 2 },
+  draftQuoteText: { fontSize: 13, fontStyle: 'italic', lineHeight: 18 },
+  bottomMetaRow: { gap: 14 },
+  bottomMetaRowWide: { flexDirection: 'row', alignItems: 'flex-end', gap: 16 },
+  tagsCol: { flex: 1, gap: 6 },
+  ratingCol: { gap: 6 },
+  likeCol: { alignItems: 'center', gap: 6 },
+  likeBtn: { paddingVertical: 2 },
+  labelHintRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  labelHint: { fontSize: 11 },
+  tagsInput: {
+    borderWidth: 1,
+    borderRadius: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    fontSize: 13,
+  },
+  diaryFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 10,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+  },
+  diaryDeleteBtn: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  diaryDeleteText: { fontSize: 13, fontWeight: '700' },
+  diarySaveBtn: {
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    borderRadius: 6,
+  },
+  diarySaveText: { fontSize: 13, fontWeight: '800' },
+});
+

@@ -1,0 +1,190 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import React, { useMemo, useState } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { BookListRow } from '@/components/book-card';
+import { PAGE_MAX_WIDTH } from '@/constants/okuboxd-theme';
+import { Fonts } from '@/constants/theme';
+import { useLibrary } from '@/context/library-context';
+import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+
+type LibraryFilter = 'all' | 'read' | 'want_to_read' | 'favorites';
+
+const FILTERS: { id: LibraryFilter; label: string }[] = [
+  { id: 'all', label: 'Tümü' },
+  { id: 'read', label: 'Okudum' },
+  { id: 'want_to_read', label: 'Okuyacağım' },
+  { id: 'favorites', label: 'Favoriler' },
+];
+
+export default function LibraryScreen() {
+  const colors = useOkuboxdTheme();
+  const router = useRouter();
+  const { logs } = useLibrary();
+  const [filter, setFilter] = useState<LibraryFilter>('all');
+
+  const items = useMemo(() => {
+    const all = Object.values(logs).sort(
+      (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+    );
+    switch (filter) {
+      case 'read':
+        return all.filter((l) => l.shelf === 'read');
+      case 'want_to_read':
+        return all.filter((l) => l.shelf === 'want_to_read');
+      case 'favorites':
+        return all.filter((l) => l.isFavorite);
+      default:
+        return all;
+    }
+  }, [logs, filter]);
+
+  return (
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top']}>
+      <View style={styles.pageInner}>
+        <View style={styles.header}>
+        <Text style={[styles.title, { color: colors.text, fontFamily: Fonts?.display }]}>Kitaplığım</Text>
+        <Text style={[styles.countText, { color: colors.textSecondary }]}>
+          {items.length} kitap
+        </Text>
+      </View>
+
+      <View style={[styles.tabsRow, { borderBottomColor: colors.border }]}>
+        {FILTERS.map((tab) => {
+          const active = tab.id === filter;
+          return (
+            <Pressable
+              key={tab.id}
+              onPress={() => setFilter(tab.id)}
+              style={({ pressed }) => [
+                styles.tabBtn,
+                active && { borderBottomWidth: 2, borderBottomColor: colors.accent },
+                pressed && { opacity: 0.65 },
+              ]}>
+              <Text
+                style={[
+                  styles.tabText,
+                  { color: active ? colors.accent : colors.textSecondary },
+                  active && styles.tabTextActive,
+                ]}>
+                {tab.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {items.length === 0 ? (
+        <View style={styles.empty}>
+          <Ionicons name="library-outline" size={44} color={colors.textMuted} />
+          <Text style={[styles.emptyTitle, { color: colors.text }]}>
+            Bu rafta henüz kitap yok
+          </Text>
+          <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
+            Kitap arayıp Okudum, Okuyacağım veya Favoriler listene ekleyebilirsin.
+          </Text>
+          <Pressable
+            onPress={() => router.push('/(tabs)/search')}
+            style={[styles.ctaBtn, { backgroundColor: colors.accent }]}>
+            <Ionicons name="search" size={16} color={colors.onAccent} />
+            <Text style={[styles.ctaText, { color: colors.onAccent }]}>Kitap Ara</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <FlatList
+          data={items}
+          keyExtractor={(item) => item.book.id}
+          contentContainerStyle={styles.listContent}
+          renderItem={({ item }) => (
+            <BookListRow book={item.book} reviewSnippet={item.review} />
+          )}
+        />
+      )}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+  },
+  pageInner: {
+    flex: 1,
+    width: '100%',
+    maxWidth: PAGE_MAX_WIDTH,
+    alignSelf: 'center',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 12,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: '800',
+  },
+  countText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  tabsRow: {
+    flexDirection: 'row',
+    marginHorizontal: 16,
+    marginBottom: 14,
+    paddingBottom: 6,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 18,
+    flexWrap: 'wrap',
+  },
+  tabBtn: {
+    paddingVertical: 4,
+    paddingHorizontal: 2,
+  },
+  tabText: {
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  tabTextActive: {
+    fontWeight: '800',
+  },
+  listContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 24,
+    gap: 10,
+  },
+  empty: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 28,
+    gap: 10,
+  },
+  emptyTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  emptySubtitle: {
+    fontSize: 13,
+    textAlign: 'center',
+    lineHeight: 19,
+  },
+  ctaBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 6,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
+    borderRadius: 10,
+  },
+  ctaText: {
+    fontWeight: '700',
+    fontSize: 14,
+  },
+});

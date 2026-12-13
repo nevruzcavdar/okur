@@ -1,9 +1,28 @@
 :root {
-  --font-display:
-    Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji,
-    Segoe UI Symbol, Noto Color Emoji;
+  /* Apple San Francisco first; falls back gracefully on non-Apple platforms. */
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', Inter,
+    ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol,
+    Noto Color Emoji;
+  --font-display: var(--font-sans);
   --font-mono:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
+    ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New,
+    monospace;
   --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
-  --font-serif: Georgia, 'Times New Roman', serif;
+  --font-serif: 'New York', Georgia, 'Times New Roman', serif;
+}
+
+html,
+body {
+  background-color: #f7f3ea;
+  color: #2a1e1b;
+}
+
+html,
+body,
+input,
+textarea,
+button {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
