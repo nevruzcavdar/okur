@@ -2,7 +2,6 @@ import { Image, ImageSource } from 'expo-image';
 import { useCallback, useEffect, useState } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 
-import { useThemeMode } from '@/context/theme-context';
 import { subscribeLogoSparkle } from '@/utils/logo-sparkle';
 
 interface LogoProps {
@@ -220,20 +219,14 @@ function MagicCutoutLetter({
  * user's collage sheet, floating and sparkling on load, refresh, or interaction.
  */
 export function Logo({ size = 26 }: LogoProps) {
-  const { isDark } = useThemeMode();
-  const catSize = Math.round(size * 1.48);
-  const catTint = isDark ? '#F5EFE4' : undefined;
-
-  // Tail-base pivot offset from center of the 512x512 arching cat sprite: (114, 148) -> (-0.2773, -0.2109)
-  const pivotDx = catSize * -0.2773;
-  const pivotDy = catSize * -0.2109;
+  const catSize = Math.round(size * 1.62);
 
   const [letterBursts] = useState(() => CUTOUT_SPRITES.map(() => new Animated.Value(0)));
-  const [tailSwish] = useState(() => new Animated.Value(0));
+  const [catPulse] = useState(() => new Animated.Value(0));
 
   const playSparkle = useCallback(() => {
     letterBursts.forEach((v) => v.setValue(0));
-    tailSwish.setValue(0);
+    catPulse.setValue(0);
 
     const waveAnimations = letterBursts.map((val, idx) =>
       Animated.sequence([
@@ -250,33 +243,27 @@ export function Logo({ size = 26 }: LogoProps) {
     Animated.parallel([
       ...waveAnimations,
       Animated.sequence([
-        Animated.timing(tailSwish, {
+        Animated.timing(catPulse, {
           toValue: 1,
           duration: 240,
           easing: Easing.out(Easing.sin),
           useNativeDriver: USE_NATIVE_DRIVER,
         }),
-        Animated.timing(tailSwish, {
-          toValue: -0.75,
-          duration: 280,
+        Animated.timing(catPulse, {
+          toValue: -0.6,
+          duration: 260,
           easing: Easing.inOut(Easing.sin),
           useNativeDriver: USE_NATIVE_DRIVER,
         }),
-        Animated.timing(tailSwish, {
-          toValue: 0.35,
-          duration: 220,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: USE_NATIVE_DRIVER,
-        }),
-        Animated.timing(tailSwish, {
+        Animated.timing(catPulse, {
           toValue: 0,
-          duration: 200,
+          duration: 220,
           easing: Easing.out(Easing.sin),
           useNativeDriver: USE_NATIVE_DRIVER,
         }),
       ]),
     ]).start();
-  }, [letterBursts, tailSwish]);
+  }, [letterBursts, catPulse]);
 
   useEffect(() => {
     const timer = setTimeout(() => playSparkle(), 180);
@@ -287,44 +274,32 @@ export function Logo({ size = 26 }: LogoProps) {
     };
   }, [playSparkle]);
 
-  const tailRotate = tailSwish.interpolate({
+  const catTilt = catPulse.interpolate({
     inputRange: [-1, 0, 1],
-    outputRange: ['-6deg', '0deg', '7deg'],
+    outputRange: ['-3.5deg', '0deg', '4deg'],
+  });
+  const catScale = catPulse.interpolate({
+    inputRange: [-1, 0, 1],
+    outputRange: [0.98, 1, 1.06],
   });
 
   return (
     <View style={styles.row} accessibilityRole="header" accessibilityLabel="Okumeow">
-      <View style={[styles.catWrap, { width: catSize, height: catSize }]}>
+      <Animated.View
+        style={[
+          styles.catWrap,
+          {
+            width: catSize,
+            height: catSize,
+            transform: [{ rotate: catTilt }, { scale: catScale }],
+          },
+        ]}>
         <Image
-          source={require('../../assets/images/cat-body.png')}
+          source={require('../../assets/images/cat-logo.png')}
           style={{ width: catSize, height: catSize }}
           contentFit="contain"
-          tintColor={catTint}
         />
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            styles.tailLayer,
-            {
-              width: catSize,
-              height: catSize,
-              transform: [
-                { translateX: pivotDx },
-                { translateY: pivotDy },
-                { rotate: tailRotate },
-                { translateX: -pivotDx },
-                { translateY: -pivotDy },
-              ],
-            },
-          ]}>
-          <Image
-            source={require('../../assets/images/cat-tail.png')}
-            style={{ width: catSize, height: catSize }}
-            contentFit="contain"
-            tintColor={catTint}
-          />
-        </Animated.View>
-      </View>
+      </Animated.View>
 
       <View style={styles.wordRow}>
         {CUTOUT_SPRITES.map((sprite, idx) => (

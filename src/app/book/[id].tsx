@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -19,14 +19,15 @@ import {
 } from 'react-native';
 
 import { BookBackdrop } from '@/components/book-backdrop';
+import { BookGridCard } from '@/components/book-card';
 import { BookCover } from '@/components/book-cover';
 import { StarRating } from '@/components/star-rating';
 import { PAGE_MAX_WIDTH } from '@/constants/okuboxd-theme';
 import { Fonts } from '@/constants/theme';
 import { useLibrary } from '@/context/library-context';
 import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
-import { getBookDetails } from '@/services/book-api';
-import { getCachedBook } from '@/services/book-cache';
+import { getBookDetails, searchBooks } from '@/services/book-api';
+import { cacheBooks, getCachedBook } from '@/services/book-cache';
 import {
   hasUntranslatedSubjects,
   mapKnownSubjectsSync,
@@ -57,6 +58,7 @@ function formatDate(iso?: string): string {
 
 export default function BookDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
   const colors = useOkuboxdTheme();
   const { width } = useWindowDimensions();
   const isWide = width >= 760;
@@ -83,10 +85,27 @@ export default function BookDetailScreen() {
   const [newQuoteText, setNewQuoteText] = useState('');
   const [newQuotePage, setNewQuotePage] = useState('');
   const [expanded, setExpanded] = useState(false);
+  const [similarBooks, setSimilarBooks] = useState<Book[]>([]);
 
   const needsDescription = Boolean(id && book && !book.description);
   const needsSubjectsTr = Boolean(id && book && hasUntranslatedSubjects(book.subjects));
   const isLoadingDetails = needsDescription && detailsDoneFor !== id;
+
+  useEffect(() => {
+    if (!book) return;
+    const query = book.authors[0] && book.authors[0] !== 'Bilinmeyen Yazar' ? book.authors[0] : book.title;
+    if (!query) return;
+    const controller = new AbortController();
+    searchBooks(query, controller.signal)
+      .then((res) => {
+        if (controller.signal.aborted) return;
+        const filtered = res.filter((b) => b.id !== book.id && b.coverUrl).slice(0, 8);
+        cacheBooks(filtered);
+        setSimilarBooks(filtered);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [book?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!id || !book || detailsDoneFor === id) return;
@@ -516,6 +535,15 @@ export default function BookDetailScreen() {
   const rows: { key: string; label: string; icon: IconName; onPress: () => void; danger?: boolean }[] = [
     { key: 'activity', label: showActivity ? 'Etkinliğini gizle' : 'Etkinliğini göster', icon: 'pulse-outline', onPress: () => setShowActivity((v) => !v) },
     { key: 'review', label: review ? 'İncelemeni düzenle…' : 'İnceleme yaz veya kaydet…', icon: 'create-outline', onPress: openEditor },
+    {
+      key: 'blog',
+      label: 'Bu kitap hakkında blog yaz…',
+      icon: 'newspaper-outline',
+      onPress: () => {
+        cacheBooks([book]);
+        router.push({ pathname: '/(tabs)/blog', params: { composeBookId: book.id } });
+      },
+    },
     { key: 'lists', label: 'Listelere ekle…', icon: 'albums-outline', onPress: () => setListsOpen(true) },
     { key: 'share', label: 'Paylaş', icon: 'share-outline', onPress: handleShare },
   ];
@@ -645,6 +673,24 @@ export default function BookDetailScreen() {
             {actionPanel}
           </View>
         )}
+
+        {similarBooks.length > 0 ? (
+          <View style={styles.similarSection}>
+            <View style={[styles.sectionHeader, { borderBottomColor: colors.border }]}>
+              <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+                Benzer Kitaplar
+              </Text>
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.similarRail}>
+              {similarBooks.map((sim) => (
+                <BookGridCard key={sim.id} book={sim} width={isWide ? 128 : 104} />
+              ))}
+            </ScrollView>
+          </View>
+        ) : null}
       </ScrollView>
 
       {/* Letterboxd-inspired Diary / Review & Quote Editor Modal */}
@@ -1023,6 +1069,17 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
   missingText: { fontSize: 15 },
   content: { paddingBottom: 48 },
+  similarSection: {
+    width: '100%',
+    maxWidth: PAGE_MAX_WIDTH,
+    alignSelf: 'center',
+    paddingHorizontal: 16,
+    marginTop: 28,
+  },
+  similarRail: {
+    gap: 12,
+    paddingTop: 10,
+  },
 
 
   wideRow: {

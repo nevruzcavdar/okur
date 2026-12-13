@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -59,6 +59,7 @@ function parseTags(raw: string): string[] {
 export default function BlogScreen() {
   const colors = useOkuboxdTheme();
   const router = useRouter();
+  const { composeBookId } = useLocalSearchParams<{ composeBookId?: string }>();
   const { width } = useWindowDimensions();
   const isWide = width >= WIDE_BREAKPOINT;
 
@@ -105,6 +106,22 @@ export default function BlogScreen() {
   // Reader modal state
   const [activePost, setActivePost] = useState<BlogPost | null>(null);
   const [spoilerRevealed, setSpoilerRevealed] = useState(false);
+
+  useEffect(() => {
+    if (!composeBookId) return;
+    const timer = setTimeout(() => {
+      if (!isPro) {
+        setProModalOpen(true);
+        return;
+      }
+      if (readLogs.some((l) => l.book.id === composeBookId)) {
+        setEditingPostId(null);
+        setPickedBookId(composeBookId);
+        setComposerOpen(true);
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [composeBookId, isPro, readLogs]);
 
   const visiblePosts = useMemo(() => {
     return blogPosts.filter((p) => {
@@ -208,7 +225,7 @@ export default function BlogScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={[]}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}>

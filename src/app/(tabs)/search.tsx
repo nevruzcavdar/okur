@@ -23,10 +23,26 @@ import { Book } from '@/types/book';
 const QUICK_SUGGESTIONS = [
   'Suç ve Ceza',
   'Kürk Mantolu Madonna',
+  'Saatleri Ayarlama Enstitüsü',
   'Dune',
   'Sabahattin Ali',
-  'Haruki Murakami',
   '1984',
+];
+
+const FEATURED_PUBLISHERS = [
+  'Yapı Kredi Yayınları',
+  'İş Bankası Kültür Yayınları',
+  'Can Yayınları',
+  'İthaki Yayınları',
+  'Metis Yayınları',
+];
+
+const FEATURED_AUTHORS = [
+  'Oğuz Atay',
+  'Ahmet Hamdi Tanpınar',
+  'Stefan Zweig',
+  'Fyodor Dostoyevski',
+  'Ursula K. Le Guin',
 ];
 
 export default function SearchScreen() {
@@ -98,7 +114,7 @@ export default function SearchScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={[]}>
       <View style={styles.pageInner}>
         <View style={styles.header}>
         <Text style={[styles.title, { color: colors.text, fontFamily: Fonts?.display }]}>Kitap Ara</Text>
@@ -179,6 +195,42 @@ export default function SearchScreen() {
                   ]}>
                   <Ionicons name="sparkles-outline" size={13} color={colors.accent} />
                   <Text style={[styles.chipText, { color: colors.text }]}>{term}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+
+          <View style={styles.block}>
+            <Text style={[styles.blockTitle, { color: colors.text }]}>Öne Çıkan Yayınevleri</Text>
+            <View style={styles.chipsWrap}>
+              {FEATURED_PUBLISHERS.map((pub) => (
+                <Pressable
+                  key={pub}
+                  onPress={() => handleQuickPick(pub)}
+                  style={[
+                    styles.chip,
+                    { backgroundColor: colors.surface, borderColor: colors.border },
+                  ]}>
+                  <Ionicons name="library-outline" size={13} color={colors.want} />
+                  <Text style={[styles.chipText, { color: colors.text }]}>{pub}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+
+          <View style={styles.block}>
+            <Text style={[styles.blockTitle, { color: colors.text }]}>Sevilen Yazarlar</Text>
+            <View style={styles.chipsWrap}>
+              {FEATURED_AUTHORS.map((author) => (
+                <Pressable
+                  key={author}
+                  onPress={() => handleQuickPick(author)}
+                  style={[
+                    styles.chip,
+                    { backgroundColor: colors.surface, borderColor: colors.border },
+                  ]}>
+                  <Ionicons name="create-outline" size={13} color={colors.star} />
+                  <Text style={[styles.chipText, { color: colors.text }]}>{author}</Text>
                 </Pressable>
               ))}
             </View>

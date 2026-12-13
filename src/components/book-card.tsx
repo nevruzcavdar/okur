@@ -21,11 +21,12 @@ const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 export function BookGridCard({ book, width, entranceDelay }: BookGridCardProps) {
   const router = useRouter();
   const colors = useOkuboxdTheme();
-  const { getLog } = useLibrary();
+  const { getLog, setShelf, toggleFavorite } = useLibrary();
   const log = getLog(book.id);
   const displayTitle = formatBookTitle(book.title, book.language);
   const coverHeight = Math.round(width * 1.48);
 
+  const [isHovered, setIsHovered] = useState(false);
   const [hover] = useState(() => new Animated.Value(0));
   const [appear] = useState(() => new Animated.Value(entranceDelay !== undefined ? 0 : 1));
 
@@ -45,6 +46,7 @@ export function BookGridCard({ book, width, entranceDelay }: BookGridCardProps) 
   }, [appear, entranceDelay]);
 
   const animateHover = (toValue: number) => {
+    setIsHovered(toValue > 0.5);
     Animated.spring(hover, {
       toValue,
       friction: 7,
@@ -104,6 +106,59 @@ export function BookGridCard({ book, width, entranceDelay }: BookGridCardProps) 
                   <Ionicons name="heart" size={10} color={colors.onFavorite} />
                 </View>
               ) : null}
+            </View>
+          ) : null}
+
+          {Platform.OS === 'web' && isHovered ? (
+            <View style={styles.quickActionBar}>
+              <Pressable
+                onPress={(e) => {
+                  e.stopPropagation();
+                  setShelf(book, log?.shelf === 'read' ? undefined : 'read');
+                }}
+                accessibilityLabel="Okudum"
+                style={[
+                  styles.quickBtn,
+                  log?.shelf === 'read' && { backgroundColor: colors.accent },
+                ]}>
+                <Ionicons
+                  name={log?.shelf === 'read' ? 'eye' : 'eye-outline'}
+                  size={13}
+                  color="#F7F3EA"
+                />
+              </Pressable>
+              <Pressable
+                onPress={(e) => {
+                  e.stopPropagation();
+                  setShelf(book, log?.shelf === 'want_to_read' ? undefined : 'want_to_read');
+                }}
+                accessibilityLabel="Okuyacağım"
+                style={[
+                  styles.quickBtn,
+                  log?.shelf === 'want_to_read' && { backgroundColor: colors.want },
+                ]}>
+                <Ionicons
+                  name={log?.shelf === 'want_to_read' ? 'bookmark' : 'bookmark-outline'}
+                  size={13}
+                  color="#F7F3EA"
+                />
+              </Pressable>
+              <Pressable
+                onPress={(e) => {
+                  e.stopPropagation();
+                  toggleFavorite(book);
+                }}
+                accessibilityLabel="Favori"
+                style={[
+                  styles.quickBtn,
+                  log?.isFavorite && { backgroundColor: colors.favorite },
+                ]}>
+                <Ionicons
+                  name={log?.isFavorite ? 'heart' : 'heart-outline'}
+                  size={13}
+                  color="#F7F3EA"
+                />
+              </Pressable>
             </View>
           ) : null}
         </Animated.View>
@@ -223,15 +278,35 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  quickActionBar: {
+    position: 'absolute',
+    left: 6,
+    right: 6,
+    bottom: 6,
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'center',
+    paddingVertical: 5,
+    paddingHorizontal: 4,
+    borderRadius: 8,
+    backgroundColor: 'rgba(24, 17, 14, 0.86)',
+  },
+  quickBtn: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   title: {
-    marginTop: 6,
-    fontSize: 13,
-    fontWeight: '600',
-    lineHeight: 17,
+    marginTop: 7,
+    fontSize: 14.5,
+    fontWeight: '700',
+    lineHeight: 19,
   },
   author: {
     marginTop: 2,
-    fontSize: 11,
+    fontSize: 12.5,
   },
   ratingRow: {
     flexDirection: 'row',
@@ -240,7 +315,7 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
   ratingText: {
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '700',
   },
   listRow: {

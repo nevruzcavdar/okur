@@ -21,7 +21,6 @@ import {
 import { BookCover } from '@/components/book-cover';
 import { WIDE_BREAKPOINT } from '@/constants/okuboxd-theme';
 import { useLibrary } from '@/context/library-context';
-import { useThemeMode } from '@/context/theme-context';
 import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
 import {
   AssistantMessage,
@@ -55,19 +54,12 @@ const FAIRY_MOTES = [
 const OKUMEOW_CAT_LOGO = require('../../assets/images/cat-logo.png');
 
 /** High-resolution Okumeow cat emblem used for the chatbot launcher and header. */
-function OkumeowCatSprite({
-  size,
-  tintColor,
-}: {
-  size: number;
-  tintColor: string;
-}) {
+function OkumeowCatSprite({ size }: { size: number }) {
   return (
     <Image
       source={OKUMEOW_CAT_LOGO}
       style={{ width: size, height: size }}
       contentFit="contain"
-      tintColor={tintColor}
     />
   );
 }
@@ -129,7 +121,6 @@ function FairyMote({
 
 export function AiAssistantWidget() {
   const colors = useOkuboxdTheme();
-  const { isDark } = useThemeMode();
   const router = useRouter();
   const { width, height } = useWindowDimensions();
   const isWide = width >= WIDE_BREAKPOINT;
@@ -336,7 +327,7 @@ export function AiAssistantWidget() {
               {/* Enchanted Header */}
               <View style={styles.panelHeader}>
                 <View style={styles.headerElfBadge}>
-                  <OkumeowCatSprite size={34} tintColor="#F5EFE4" />
+                  <OkumeowCatSprite size={36} />
                 </View>
                 <View style={styles.headerText}>
                   <View style={styles.headerTitleRow}>
@@ -564,7 +555,7 @@ export function AiAssistantWidget() {
                     borderColor: colors.border,
                   },
                 ]}>
-                <OkumeowCatSprite size={38} tintColor={isDark ? '#F5EFE4' : '#1B1716'} />
+                <OkumeowCatSprite size={46} />
                 <Text style={styles.fabGlowStar}>✦</Text>
               </View>
             )}

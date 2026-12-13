@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BookGridCard } from '@/components/book-card';
 import { CommunityFeedSidebar } from '@/components/community-feed-sidebar';
+import { MobileBookClubStrip } from '@/components/right-home-sidebar';
 import { SpiralLoader } from '@/components/spiral-loader';
 import { PAGE_MAX_WIDTH, WIDE_BREAKPOINT } from '@/constants/okuboxd-theme';
 import { Fonts } from '@/constants/theme';
@@ -227,7 +228,7 @@ export default function HomeScreen() {
   const hasActivity = stats.totalRead > 0 || stats.totalWantToRead > 0 || stats.totalFavorites > 0;
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={[]}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
@@ -349,9 +350,12 @@ export default function HomeScreen() {
           </Pressable>
         ) : null}
         {!showLeftSidebar ? (
-          <View style={styles.inlineCommunityWrap}>
-            <CommunityFeedSidebar />
-          </View>
+          <>
+            <MobileBookClubStrip />
+            <View style={styles.inlineCommunityWrap}>
+              <CommunityFeedSidebar />
+            </View>
+          </>
         ) : null}
       </ScrollView>
     </SafeAreaView>
@@ -382,9 +386,9 @@ const styles = StyleSheet.create({
     paddingBottom: 6,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  sectionTitle: { fontSize: 13, fontWeight: '800', letterSpacing: 0.2 },
+  sectionTitle: { fontSize: 15, fontWeight: '800', letterSpacing: 0.2 },
   sectionRightRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  sectionSub: { fontSize: 12, fontWeight: '600' },
+  sectionSub: { fontSize: 13.5, fontWeight: '600' },
   refreshBtn: { alignItems: 'center', justifyContent: 'center', padding: 2 },
 
   categoriesContent: { paddingHorizontal: 16, paddingBottom: 14, gap: 14 },
@@ -397,7 +401,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     paddingHorizontal: 1,
   },
-  categoryText: { fontSize: 12.5, fontWeight: '700' },
+  categoryText: { fontSize: 14, fontWeight: '700' },
   categoryTextActive: { fontWeight: '800' },
 
   railContent: { paddingHorizontal: 16, gap: 10 },

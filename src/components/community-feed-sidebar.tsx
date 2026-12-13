@@ -312,7 +312,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   filterText: {
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '600',
   },
   filterTextActive: {
@@ -350,8 +350,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   sentence: {
-    fontSize: 12.5,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 19.5,
   },
   userInline: {
     fontWeight: '700',
@@ -360,24 +360,24 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   starsInline: {
-    fontSize: 12,
+    fontSize: 13,
     letterSpacing: 0.5,
   },
   timeInline: {
-    fontSize: 11.5,
+    fontSize: 12.5,
   },
   quoteSnippet: {
-    fontSize: 11.5,
+    fontSize: 13,
     fontStyle: 'italic',
-    lineHeight: 16,
+    lineHeight: 18,
   },
   blogSnippet: {
-    fontSize: 11.5,
-    lineHeight: 16,
+    fontSize: 13,
+    lineHeight: 18,
   },
   reviewSnippet: {
-    fontSize: 11.5,
-    lineHeight: 16,
+    fontSize: 13,
+    lineHeight: 18,
   },
   microActions: {
     flexDirection: 'row',
@@ -386,7 +386,7 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   microLink: {
-    fontSize: 10.5,
+    fontSize: 12,
     fontWeight: '700',
   },
   microDot: {

@@ -42,7 +42,7 @@ export default function LibraryScreen() {
   }, [logs, filter]);
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={[]}>
       <View style={styles.pageInner}>
         <View style={styles.header}>
         <Text style={[styles.title, { color: colors.text, fontFamily: Fonts?.display }]}>Kitaplığım</Text>
@@ -166,13 +166,14 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   emptyTitle: {
-    fontSize: 17,
+    fontSize: 19,
     fontWeight: '700',
   },
   emptySubtitle: {
-    fontSize: 13,
+    fontSize: 14.5,
     textAlign: 'center',
-    lineHeight: 19,
+    lineHeight: 21,
+    maxWidth: 320,
   },
   ctaBtn: {
     flexDirection: 'row',

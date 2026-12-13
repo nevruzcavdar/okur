@@ -2,9 +2,18 @@ import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { ProUpgradeModal } from '@/components/pro-upgrade-modal';
 import { useLibrary } from '@/context/library-context';
@@ -12,8 +21,16 @@ import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
 
 const AD_CAT_ART = require('../../assets/images/ad-library-cat.jpg');
 const BOOK_CLUBS_STORAGE_KEY = '@okuboxd/book_clubs_v1';
+const BOOK_CLUB_COMMENTS_KEY = '@okuboxd/book_club_comments_v1';
 
-interface BookClubItem {
+interface ClubComment {
+  id: string;
+  author: string;
+  text: string;
+  timeAgo: string;
+}
+
+export interface BookClubItem {
   id: string;
   name: string;
   currentBook: string;
@@ -21,9 +38,12 @@ interface BookClubItem {
   schedule: string;
   members: number;
   tag: string;
+  description: string;
+  discussionQuestion: string;
+  initialComments: ClubComment[];
 }
 
-const BOOK_CLUBS: BookClubItem[] = [
+export const BOOK_CLUBS: BookClubItem[] = [
   {
     id: 'club_gece',
     name: 'Gece Yarısı Okurları',
@@ -32,6 +52,24 @@ const BOOK_CLUBS: BookClubItem[] = [
     schedule: 'Cuma 21:00',
     members: 148,
     tag: 'Ayın Seçkisi',
+    description:
+      'Her cuma akşamı Türk ve dünya edebiyatının zamansız klasikleri üzerine çay eşliğinde konuşuyoruz.',
+    discussionQuestion:
+      'Hayri İrdal’ın zaman ve saat takıntısı sence modern insanın hangi telaşını yansıtıyor?',
+    initialComments: [
+      {
+        id: 'c1',
+        author: 'Defne Karaca',
+        text: 'Halit Ayarcı sahneye girdiği an romanın temposu bambaşka bir yere taşınıyor.',
+        timeAgo: '2 sa',
+      },
+      {
+        id: 'c2',
+        author: 'Kerem Yıldırım',
+        text: 'İkinci okuyuşumda ince ironileri çok daha net yakaladım, Cuma akşamını bekliyorum.',
+        timeAgo: '45 dk',
+      },
+    ],
   },
   {
     id: 'club_bilimkurgu',
@@ -41,6 +79,18 @@ const BOOK_CLUBS: BookClubItem[] = [
     schedule: 'Pazar 20:30',
     members: 96,
     tag: 'Haftalık',
+    description:
+      'Evren inşası, ekoloji, yapay zeka ve uzak gelecek üzerine haftalık bölüm okumaları.',
+    discussionQuestion:
+      'Arrakis’te su ve ekoloji dengesi karakterlerin kaderini nasıl şekillendiriyor?',
+    initialComments: [
+      {
+        id: 'c3',
+        author: 'Zeynep Aksoy',
+        text: 'İlk 150 sayfada bile çöle dair kurulan dünya inanılmaz gerçekçi.',
+        timeAgo: '3 sa',
+      },
+    ],
   },
   {
     id: 'club_turk',
@@ -50,34 +100,51 @@ const BOOK_CLUBS: BookClubItem[] = [
     schedule: 'Çarşamba 21:30',
     members: 124,
     tag: 'Klasikler',
+    description:
+      'Sabahattin Ali’den Oğuz Atay’a, özenle seçilmiş yerli roman ve öykü okumaları.',
+    discussionQuestion:
+      'Raif Efendi’nin defterini bu kadar sarsıcı kılan şey sence suskunluğu mu, pişmanlığı mı?',
+    initialComments: [
+      {
+        id: 'c4',
+        author: 'Selin Öztürk',
+        text: 'Her okuyuşta Maria Puder’in yalnızlığı insanın içinde ayrı bir iz bırakıyor.',
+        timeAgo: '1 sa',
+      },
+    ],
   },
 ];
 
-interface RightHomeSidebarProps {
-  maxHeight?: number;
-}
+let clubCommentSeq = 0;
 
-/**
- * Right-hand editorial rail on wide desktop screens, cleanly split into two halves:
- * - Top half: Kitap Kulübü (interactive reading clubs with persistent join state)
- * - Bottom half: Full-bleed illustrated Letterboxd-style Okumeow Pro card
- */
-export function RightHomeSidebar({ maxHeight }: RightHomeSidebarProps) {
-  const colors = useOkuboxdTheme();
-  const router = useRouter();
-  const { isPro } = useLibrary();
+function useBookClubState() {
   const [joinedIds, setJoinedIds] = useState<string[]>(['club_gece']);
-  const [proModalOpen, setProModalOpen] = useState(false);
+  const [commentsByClub, setCommentsByClub] = useState<Record<string, ClubComment[]>>({});
 
   useEffect(() => {
     let active = true;
-    void AsyncStorage.getItem(BOOK_CLUBS_STORAGE_KEY).then((raw) => {
-      if (!active || !raw) return;
-      try {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) setJoinedIds(parsed as string[]);
-      } catch {
-        // ignore
+    void Promise.all([
+      AsyncStorage.getItem(BOOK_CLUBS_STORAGE_KEY),
+      AsyncStorage.getItem(BOOK_CLUB_COMMENTS_KEY),
+    ]).then(([rawClubs, rawComments]) => {
+      if (!active) return;
+      if (rawClubs) {
+        try {
+          const parsed = JSON.parse(rawClubs);
+          if (Array.isArray(parsed)) setJoinedIds(parsed as string[]);
+        } catch {
+          // ignore
+        }
+      }
+      if (rawComments) {
+        try {
+          const parsed = JSON.parse(rawComments);
+          if (parsed && typeof parsed === 'object') {
+            setCommentsByClub(parsed as Record<string, ClubComment[]>);
+          }
+        } catch {
+          // ignore
+        }
       }
     });
     return () => {
@@ -94,6 +161,200 @@ export function RightHomeSidebar({ maxHeight }: RightHomeSidebarProps) {
       return next;
     });
   };
+
+  const addComment = (clubId: string, author: string, text: string) => {
+    const clean = text.trim();
+    if (!clean) return;
+    const entry: ClubComment = {
+      id: `uc_${++clubCommentSeq}`,
+      author,
+      text: clean,
+      timeAgo: 'şimdi',
+    };
+    setCommentsByClub((prev) => {
+      const next = {
+        ...prev,
+        [clubId]: [entry, ...(prev[clubId] ?? [])],
+      };
+      void AsyncStorage.setItem(BOOK_CLUB_COMMENTS_KEY, JSON.stringify(next));
+      return next;
+    });
+  };
+
+  return { joinedIds, commentsByClub, toggleJoin, addComment };
+}
+
+function BookClubModal({
+  club,
+  joined,
+  comments,
+  onToggleJoin,
+  onAddComment,
+  onClose,
+}: {
+  club: BookClubItem | null;
+  joined: boolean;
+  comments: ClubComment[];
+  onToggleJoin: (clubId: string) => void;
+  onAddComment: (clubId: string, text: string) => void;
+  onClose: () => void;
+}) {
+  const colors = useOkuboxdTheme();
+  const [draft, setDraft] = useState('');
+
+  if (!club) return null;
+
+  const allComments = [...comments, ...club.initialComments];
+  const memberCount = club.members + (joined ? 1 : 0);
+
+  const handleSend = () => {
+    if (!draft.trim()) return;
+    onAddComment(club.id, draft);
+    setDraft('');
+  };
+
+  return (
+    <Modal visible animationType="fade" transparent onRequestClose={onClose}>
+      <KeyboardAvoidingView
+        style={styles.modalWrap}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <Pressable style={styles.modalBackdrop} onPress={onClose} />
+        <View
+          style={[
+            styles.modalCard,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}>
+          <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.modalTag, { color: colors.accent }]}>{club.tag}</Text>
+              <Text style={[styles.modalTitle, { color: colors.text }]}>{club.name}</Text>
+              <Text style={[styles.modalMeta, { color: colors.textMuted }]}>
+                {club.schedule} · {memberCount} okur
+              </Text>
+            </View>
+            <Pressable onPress={onClose} hitSlop={8}>
+              <Ionicons name="close" size={22} color={colors.textSecondary} />
+            </Pressable>
+          </View>
+
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.modalBody}>
+            <Text style={[styles.modalDesc, { color: colors.textSecondary }]}>
+              {club.description}
+            </Text>
+
+            <View
+              style={[
+                styles.modalBookCard,
+                { backgroundColor: colors.background, borderColor: colors.border },
+              ]}>
+              <Ionicons name="book-outline" size={20} color={colors.accent} />
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.modalBookLabel, { color: colors.textMuted }]}>
+                  ŞU AN OKUNAN KİTAP
+                </Text>
+                <Text style={[styles.modalBookTitle, { color: colors.text }]}>
+                  {club.currentBook}
+                </Text>
+                <Text style={[styles.modalBookAuthor, { color: colors.textSecondary }]}>
+                  {club.author}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => onToggleJoin(club.id)}
+                style={[
+                  styles.modalJoinBtn,
+                  {
+                    backgroundColor: joined ? colors.wantSoft : colors.accent,
+                    borderColor: joined ? colors.want : colors.accent,
+                  },
+                ]}>
+                <Text
+                  style={[
+                    styles.modalJoinText,
+                    { color: joined ? colors.want : colors.onAccent },
+                  ]}>
+                  {joined ? 'Üyesin ✓' : '+ Katıl'}
+                </Text>
+              </Pressable>
+            </View>
+
+            <View
+              style={[
+                styles.questionBox,
+                { backgroundColor: colors.accentSoft, borderColor: colors.border },
+              ]}>
+              <Text style={[styles.questionLabel, { color: colors.accent }]}>
+                TARTIŞMA SORUSU
+              </Text>
+              <Text style={[styles.questionText, { color: colors.text }]}>
+                {club.discussionQuestion}
+              </Text>
+            </View>
+
+            <Text style={[styles.commentsHeading, { color: colors.textSecondary }]}>
+              Kulüp Notları ({allComments.length})
+            </Text>
+
+            {allComments.map((c) => (
+              <View
+                key={c.id}
+                style={[styles.commentRow, { borderBottomColor: colors.border }]}>
+                <View style={styles.commentTop}>
+                  <Text style={[styles.commentAuthor, { color: colors.text }]}>{c.author}</Text>
+                  <Text style={[styles.commentTime, { color: colors.textMuted }]}>
+                    {c.timeAgo}
+                  </Text>
+                </View>
+                <Text style={[styles.commentText, { color: colors.textSecondary }]}>
+                  {c.text}
+                </Text>
+              </View>
+            ))}
+          </ScrollView>
+
+          <View style={[styles.commentBar, { borderTopColor: colors.border }]}>
+            <TextInput
+              value={draft}
+              onChangeText={setDraft}
+              placeholder="Kulübe bir not bırak..."
+              placeholderTextColor={colors.textMuted}
+              onSubmitEditing={handleSend}
+              style={[
+                styles.commentInput,
+                {
+                  color: colors.text,
+                  backgroundColor: colors.background,
+                  borderColor: colors.border,
+                },
+              ]}
+            />
+            <Pressable
+              onPress={handleSend}
+              style={[styles.commentSendBtn, { backgroundColor: colors.accent }]}>
+              <Ionicons name="send" size={15} color={colors.onAccent} />
+            </Pressable>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+interface RightHomeSidebarProps {
+  maxHeight?: number;
+}
+
+/**
+ * Right-hand editorial rail on wide desktop screens, cleanly split into two halves:
+ * - Top half: Kitap Kulübü (interactive reading clubs with detail modal)
+ * - Bottom half: Full-bleed illustrated Letterboxd-style Okumeow Pro card
+ */
+export function RightHomeSidebar({ maxHeight }: RightHomeSidebarProps) {
+  const colors = useOkuboxdTheme();
+  const { isPro, profileName } = useLibrary();
+  const { joinedIds, commentsByClub, toggleJoin, addComment } = useBookClubState();
+  const [proModalOpen, setProModalOpen] = useState(false);
+  const [selectedClub, setSelectedClub] = useState<BookClubItem | null>(null);
 
   return (
     <View style={[styles.wrap, maxHeight ? { maxHeight } : undefined]}>
@@ -113,14 +374,16 @@ export function RightHomeSidebar({ maxHeight }: RightHomeSidebarProps) {
             const joined = joinedIds.includes(club.id);
             const memberCount = club.members + (joined ? 1 : 0);
             return (
-              <View
+              <Pressable
                 key={club.id}
-                style={[
+                onPress={() => setSelectedClub(club)}
+                style={({ pressed }) => [
                   styles.clubItem,
                   idx < BOOK_CLUBS.length - 1 && {
                     borderBottomWidth: StyleSheet.hairlineWidth,
                     borderBottomColor: colors.border,
                   },
+                  pressed && { opacity: 0.72 },
                 ]}>
                 <View style={styles.clubTopRow}>
                   <Text style={[styles.clubName, { color: colors.text }]} numberOfLines={1}>
@@ -129,23 +392,24 @@ export function RightHomeSidebar({ maxHeight }: RightHomeSidebarProps) {
                   <Text style={[styles.clubTag, { color: colors.accent }]}>{club.tag}</Text>
                 </View>
 
-                <Pressable
-                  onPress={() => router.push('/(tabs)/search')}
-                  style={({ pressed }) => [styles.clubBookRow, pressed && { opacity: 0.7 }]}>
+                <View style={styles.clubBookRow}>
                   <Ionicons name="book-outline" size={12} color={colors.textMuted} />
                   <Text
                     style={[styles.clubBookText, { color: colors.textSecondary }]}
                     numberOfLines={1}>
                     {club.currentBook}
                   </Text>
-                </Pressable>
+                </View>
 
                 <View style={styles.clubFooter}>
                   <Text style={[styles.clubSchedule, { color: colors.textMuted }]}>
                     {club.schedule} · {memberCount} okur
                   </Text>
                   <Pressable
-                    onPress={() => toggleJoin(club.id)}
+                    onPress={(e) => {
+                      e.stopPropagation();
+                      toggleJoin(club.id);
+                    }}
                     hitSlop={6}
                     style={({ pressed }) => [pressed && { opacity: 0.65 }]}>
                     <Text
@@ -157,7 +421,7 @@ export function RightHomeSidebar({ maxHeight }: RightHomeSidebarProps) {
                     </Text>
                   </Pressable>
                 </View>
-              </View>
+              </Pressable>
             );
           })}
         </ScrollView>
@@ -180,7 +444,6 @@ export function RightHomeSidebar({ maxHeight }: RightHomeSidebarProps) {
             contentPosition="center"
           />
 
-          {/* Top & bottom dark scrims keep text crisp while keeping the candlelit cat visible */}
           <LinearGradient
             colors={[
               'rgba(18, 12, 10, 0.78)',
@@ -193,14 +456,12 @@ export function RightHomeSidebar({ maxHeight }: RightHomeSidebarProps) {
           />
 
           <View style={styles.adContent}>
-            {/* Top-left stacked editorial headline */}
             <View style={styles.adTopBlock}>
               <Text style={styles.adHeadline}>
                 {isPro ? 'OKUMEOW PRO\nAKTİF ✦' : 'YÜKSELTMEYE\nHAZIR MISIN?'}
               </Text>
             </View>
 
-            {/* Bottom bar: feature copy on left + GET PRO pill on right */}
             <View style={styles.adBottomRow}>
               <Text style={styles.adCopy} numberOfLines={3}>
                 {isPro
@@ -219,6 +480,78 @@ export function RightHomeSidebar({ maxHeight }: RightHomeSidebarProps) {
       </View>
 
       <ProUpgradeModal visible={proModalOpen} onClose={() => setProModalOpen(false)} />
+      <BookClubModal
+        club={selectedClub}
+        joined={selectedClub ? joinedIds.includes(selectedClub.id) : false}
+        comments={selectedClub ? commentsByClub[selectedClub.id] ?? [] : []}
+        onToggleJoin={toggleJoin}
+        onAddComment={(clubId, text) => addComment(clubId, profileName || 'Okuyucu', text)}
+        onClose={() => setSelectedClub(null)}
+      />
+    </View>
+  );
+}
+
+/** Compact horizontal Book Club strip for narrow/mobile home screens. */
+export function MobileBookClubStrip() {
+  const colors = useOkuboxdTheme();
+  const { profileName } = useLibrary();
+  const { joinedIds, commentsByClub, toggleJoin, addComment } = useBookClubState();
+  const [selectedClub, setSelectedClub] = useState<BookClubItem | null>(null);
+
+  return (
+    <View style={styles.mobileStripWrap}>
+      <View style={[styles.sectionHead, { borderBottomColor: colors.border }]}>
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Kitap Kulübü</Text>
+        <Text style={[styles.sectionMeta, { color: colors.textMuted }]}>
+          {joinedIds.length} kulübe üyesin
+        </Text>
+      </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.mobileClubScroll}>
+        {BOOK_CLUBS.map((club) => {
+          const joined = joinedIds.includes(club.id);
+          return (
+            <Pressable
+              key={club.id}
+              onPress={() => setSelectedClub(club)}
+              style={({ pressed }) => [
+                styles.mobileClubCard,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+                pressed && { opacity: 0.8 },
+              ]}>
+              <Text style={[styles.clubTag, { color: colors.accent }]}>{club.tag}</Text>
+              <Text style={[styles.clubName, { color: colors.text }]} numberOfLines={1}>
+                {club.name}
+              </Text>
+              <Text
+                style={[styles.clubBookText, { color: colors.textSecondary }]}
+                numberOfLines={1}>
+                {club.currentBook}
+              </Text>
+              <View style={styles.clubFooter}>
+                <Text style={[styles.clubSchedule, { color: colors.textMuted }]}>
+                  {club.schedule}
+                </Text>
+                <Text style={[styles.joinLink, { color: joined ? colors.want : colors.accent }]}>
+                  {joined ? 'Üyesin ✓' : '+ Katıl'}
+                </Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      <BookClubModal
+        club={selectedClub}
+        joined={selectedClub ? joinedIds.includes(selectedClub.id) : false}
+        comments={selectedClub ? commentsByClub[selectedClub.id] ?? [] : []}
+        onToggleJoin={toggleJoin}
+        onAddComment={(clubId, text) => addComment(clubId, profileName || 'Okuyucu', text)}
+        onClose={() => setSelectedClub(null)}
+      />
     </View>
   );
 }
@@ -241,12 +574,12 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   sectionTitle: {
-    fontSize: 12,
+    fontSize: 13.5,
     fontWeight: '800',
     letterSpacing: 0.4,
   },
   sectionMeta: {
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '600',
   },
   clubList: {
@@ -263,12 +596,12 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   clubName: {
-    fontSize: 12.5,
+    fontSize: 14,
     fontWeight: '800',
     flex: 1,
   },
   clubTag: {
-    fontSize: 10.5,
+    fontSize: 11.5,
     fontWeight: '700',
   },
   clubBookRow: {
@@ -277,7 +610,7 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   clubBookText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '600',
     flex: 1,
   },
@@ -288,11 +621,27 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   clubSchedule: {
-    fontSize: 11,
+    fontSize: 12,
   },
   joinLink: {
-    fontSize: 11.5,
+    fontSize: 12.5,
     fontWeight: '800',
+  },
+
+  mobileStripWrap: {
+    marginHorizontal: 16,
+    marginTop: 22,
+  },
+  mobileClubScroll: {
+    gap: 10,
+    paddingBottom: 4,
+  },
+  mobileClubCard: {
+    width: 210,
+    padding: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    gap: 4,
   },
 
   adCard: {
@@ -329,8 +678,8 @@ const styles = StyleSheet.create({
   adCopy: {
     flex: 1,
     color: 'rgba(247, 243, 234, 0.92)',
-    fontSize: 10.5,
-    lineHeight: 14,
+    fontSize: 11.5,
+    lineHeight: 15,
     fontWeight: '500',
   },
   adProRow: {
@@ -340,7 +689,7 @@ const styles = StyleSheet.create({
   },
   adGetText: {
     color: '#F7F3EA',
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '900',
     letterSpacing: 0.4,
   },
@@ -351,8 +700,154 @@ const styles = StyleSheet.create({
   },
   adProBadgeText: {
     color: '#1C1410',
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: '900',
     letterSpacing: 0.5,
+  },
+
+  modalWrap: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 16,
+  },
+  modalBackdrop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(18, 12, 10, 0.65)',
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 480,
+    maxHeight: '86%',
+    borderRadius: 14,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    padding: 16,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  modalTag: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    letterSpacing: 0.4,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    marginTop: 2,
+  },
+  modalMeta: {
+    fontSize: 12.5,
+    marginTop: 2,
+  },
+  modalBody: {
+    padding: 16,
+    gap: 14,
+  },
+  modalDesc: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  modalBookCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  modalBookLabel: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  modalBookTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  modalBookAuthor: {
+    fontSize: 13,
+  },
+  modalJoinBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 7,
+    borderWidth: 1,
+  },
+  modalJoinText: {
+    fontSize: 12.5,
+    fontWeight: '800',
+  },
+  questionBox: {
+    padding: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    gap: 4,
+  },
+  questionLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  questionText: {
+    fontSize: 14,
+    lineHeight: 20,
+    fontStyle: 'italic',
+  },
+  commentsHeading: {
+    fontSize: 13,
+    fontWeight: '800',
+    marginTop: 4,
+  },
+  commentRow: {
+    paddingBottom: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 3,
+  },
+  commentTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  commentAuthor: {
+    fontSize: 13.5,
+    fontWeight: '800',
+  },
+  commentTime: {
+    fontSize: 11.5,
+  },
+  commentText: {
+    fontSize: 13.5,
+    lineHeight: 19,
+  },
+  commentBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  commentInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    fontSize: 13.5,
+  },
+  commentSendBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
