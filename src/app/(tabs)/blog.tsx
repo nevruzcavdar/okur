@@ -1053,7 +1053,7 @@ const styles = StyleSheet.create({
   proTag: {
     paddingHorizontal: 7,
     paddingVertical: 2.5,
-    borderRadius: 4,
+    borderRadius: 0,
   },
   proTagText: {
     color: '#1C1410',
@@ -1077,7 +1077,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 9,
-    borderRadius: 6,
+    borderRadius: 0,
   },
   writeBtnText: {
     fontSize: 13.5,
@@ -1091,7 +1091,7 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 13,
     paddingVertical: 10,
-    borderRadius: 8,
+    borderRadius: 0,
     borderWidth: 1,
   },
   ruleBannerText: {
@@ -1103,7 +1103,7 @@ const styles = StyleSheet.create({
   ruleCta: {
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 5,
+    borderRadius: 0,
     borderWidth: 1,
   },
   ruleCtaText: {
@@ -1134,7 +1134,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 24,
     paddingVertical: 42,
-    borderRadius: 10,
+    borderRadius: 0,
     borderWidth: 1,
     gap: 10,
   },
@@ -1173,7 +1173,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: 6,
+    borderRadius: 0,
   },
   emptyPrimaryText: {
     fontSize: 13.5,
@@ -1187,7 +1187,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 14,
     padding: 14,
-    borderRadius: 10,
+    borderRadius: 0,
     borderWidth: 1,
   },
   postCardWide: {
@@ -1230,7 +1230,7 @@ const styles = StyleSheet.create({
   spoilerPill: {
     paddingHorizontal: 7,
     paddingVertical: 2,
-    borderRadius: 4,
+    borderRadius: 0,
     borderWidth: 1,
   },
   spoilerPillText: {
@@ -1267,7 +1267,7 @@ const styles = StyleSheet.create({
   tagChip: {
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 4,
+    borderRadius: 0,
     borderWidth: 1,
   },
   tagChipText: {
@@ -1296,7 +1296,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 620,
     maxHeight: '88%',
-    borderRadius: 12,
+    borderRadius: 0,
     borderWidth: 1,
     overflow: 'hidden',
   },
@@ -1353,7 +1353,7 @@ const styles = StyleSheet.create({
   gateSecondaryBtn: {
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: 6,
+    borderRadius: 0,
     borderWidth: 1,
   },
   gateSecondaryText: {
@@ -1389,7 +1389,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     padding: 8,
-    borderRadius: 8,
+    borderRadius: 0,
     borderWidth: 1.5,
     width: 224,
   },
@@ -1407,14 +1407,14 @@ const styles = StyleSheet.create({
 
   textInput: {
     borderWidth: 1,
-    borderRadius: 7,
+    borderRadius: 0,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
   },
   textArea: {
     borderWidth: 1,
-    borderRadius: 7,
+    borderRadius: 0,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
@@ -1427,7 +1427,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
     padding: 12,
-    borderRadius: 8,
+    borderRadius: 0,
     borderWidth: 1,
   },
   spoilerRowText: {
@@ -1445,7 +1445,7 @@ const styles = StyleSheet.create({
   cancelBtn: {
     paddingHorizontal: 14,
     paddingVertical: 9,
-    borderRadius: 6,
+    borderRadius: 0,
     borderWidth: 1,
   },
   cancelBtnText: {
@@ -1458,7 +1458,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 16,
     paddingVertical: 9,
-    borderRadius: 6,
+    borderRadius: 0,
   },
   publishBtnText: {
     fontSize: 13,
@@ -1470,7 +1470,7 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 12,
     paddingVertical: 9,
-    borderRadius: 6,
+    borderRadius: 0,
     borderWidth: 1,
     marginRight: 'auto',
   },
@@ -1497,7 +1497,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     padding: 10,
-    borderRadius: 8,
+    borderRadius: 0,
     borderWidth: 1,
   },
   readerBookInfo: {
@@ -1524,7 +1524,7 @@ const styles = StyleSheet.create({
   spoilerGateBox: {
     alignItems: 'center',
     padding: 24,
-    borderRadius: 8,
+    borderRadius: 0,
     borderWidth: 1,
     gap: 10,
   },
@@ -1535,7 +1535,7 @@ const styles = StyleSheet.create({
   spoilerRevealBtn: {
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 6,
+    borderRadius: 0,
   },
   spoilerRevealText: {
     fontSize: 13,

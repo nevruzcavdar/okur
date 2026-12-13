@@ -21,8 +21,8 @@ const SECTIONS = [
     body: 'Galeri/Fotoğraflar izni yalnızca profil fotoğrafı seçtiğinde kullanılır; yalnızca seçtiğin görsel profilin için kaydedilir.',
   },
   {
-    title: '4. Yapay Zeka Asistanı (Whimsi)',
-    body: 'Whimsi sohbetine kendi isteğinle yazdığın mesajlar, yalnızca o anki kitap önerisi ve sohbet yanıtını üretmek amacıyla işlenir.',
+    title: '4. Yapay Zeka Asistanı (Meyav)',
+    body: 'Meyav sohbetine kendi isteğinle yazdığın mesajlar, yalnızca o anki kitap önerisi ve sohbet yanıtını üretmek amacıyla işlenir.',
   },
   {
     title: '5. Hesap ve Veri Silme Hakkı',
@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.4, marginTop: 4 },
   updated: { fontSize: 12.5, marginBottom: 4 },
   card: {
-    borderRadius: 12,
+    borderRadius: 0,
     borderWidth: 1,
     paddingHorizontal: 18,
   },

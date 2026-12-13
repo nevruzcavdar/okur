@@ -458,15 +458,15 @@ export function RightHomeSidebar({ maxHeight }: RightHomeSidebarProps) {
           <View style={styles.adContent}>
             <View style={styles.adTopBlock}>
               <Text style={styles.adHeadline}>
-                {isPro ? 'OKUMEOW PRO\nAKTİF ✦' : 'YÜKSELTMEYE\nHAZIR MISIN?'}
+                {isPro ? 'OKUMEOW PRO\nAKTİF ✦' : 'OKUDUKLARINI\nKALICI KIL'}
               </Text>
             </View>
 
             <View style={styles.adBottomRow}>
               <Text style={styles.adCopy} numberOfLines={3}>
                 {isPro
-                  ? 'Okuma blogu, gelişmiş istatistikler ve tüm Pro ayrıcalıkların açık.'
-                  : 'Blog yazma, profil istatistikleri ve reklamsız okuma deneyimi.'}
+                  ? 'Okuma blogun, istatistiklerin ve tüm Pro ayrıcalıkların açık.'
+                  : 'Kendi okuma blogunu yaz, notlarını paylaş ve istatistiklerini gör.'}
               </Text>
               <View style={styles.adProRow}>
                 {!isPro ? <Text style={styles.adGetText}>GEÇ</Text> : null}
@@ -639,14 +639,16 @@ const styles = StyleSheet.create({
   mobileClubCard: {
     width: 210,
     padding: 12,
-    borderRadius: 10,
+    borderRadius: 0,
     borderWidth: 1,
     gap: 4,
   },
 
   adCard: {
-    flex: 1,
-    borderRadius: 8,
+    width: '100%',
+    aspectRatio: 530 / 595,
+    maxHeight: '100%',
+    borderRadius: 0,
     borderWidth: 1,
     overflow: 'hidden',
     position: 'relative',
@@ -696,7 +698,7 @@ const styles = StyleSheet.create({
   adProBadge: {
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 3,
+    borderRadius: 0,
   },
   adProBadgeText: {
     color: '#1C1410',
@@ -723,7 +725,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 480,
     maxHeight: '86%',
-    borderRadius: 14,
+    borderRadius: 0,
     borderWidth: 1,
     overflow: 'hidden',
   },
@@ -761,7 +763,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     padding: 12,
-    borderRadius: 10,
+    borderRadius: 0,
     borderWidth: 1,
   },
   modalBookLabel: {
@@ -779,7 +781,7 @@ const styles = StyleSheet.create({
   modalJoinBtn: {
     paddingHorizontal: 12,
     paddingVertical: 7,
-    borderRadius: 7,
+    borderRadius: 0,
     borderWidth: 1,
   },
   modalJoinText: {
@@ -788,7 +790,7 @@ const styles = StyleSheet.create({
   },
   questionBox: {
     padding: 12,
-    borderRadius: 10,
+    borderRadius: 0,
     borderWidth: 1,
     gap: 4,
   },

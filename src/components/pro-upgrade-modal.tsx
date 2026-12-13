@@ -17,17 +17,17 @@ interface ProUpgradeModalProps {
 
 const PRO_PERKS = [
   {
-    icon: 'create-outline' as const,
+    glyph: '❦',
     title: 'Okuma Blogu Yayınlama',
     desc: 'Okuduğun kitaplar üzerine uzun inceleme, deneme ve spoiler korumalı yazılar paylaş.',
   },
   {
-    icon: 'stats-chart-outline' as const,
+    glyph: '◈',
     title: 'Gelişmiş Okuma İstatistikleri',
     desc: 'Yıllık okuma temposu, tür dağılımı ve favori yayınevi analizleri.',
   },
   {
-    icon: 'sparkles-outline' as const,
+    glyph: '✦',
     title: 'Öncelikli Erken Erişim Deneyimi',
     desc: 'Sade, dikkat dağıtmayan okuma ortamı ve profilinde özel Pro rozeti.',
   },
@@ -76,11 +76,11 @@ export function ProUpgradeModal({ visible, onClose, onUpgraded }: ProUpgradeModa
                 <Text style={styles.proPillText}>OKUMEOW PRO · ERKEN ERİŞİM</Text>
               </View>
               <Text style={styles.bannerTitle}>
-                {isPro ? 'Okumeow Pro Erken Erişim Aktif ✦' : 'Okuma Blogunu Özgürce Yaz'}
+                {isPro ? 'Okumeow Pro Aktif ✦' : 'Kendi Okuma Blogunu Kur'}
               </Text>
               <Text style={styles.bannerSub}>
-                Kitap loglamak ve alıntı eklemek her zaman ücretsizdir. Pro özellikleri erken erişim
-                döneminde ücretsiz olarak açabilirsin.
+                Uzun kitap incelemelerini yayınla, okuma istatistiklerini takip et ve reklamsız
+                deneyimin tadını çıkar. Kitap loglamak ve alıntı eklemek her zaman ücretsizdir.
               </Text>
             </View>
           </View>
@@ -103,11 +103,18 @@ export function ProUpgradeModal({ visible, onClose, onUpgraded }: ProUpgradeModa
 
             {/* Pro perks */}
             <View style={styles.perksList}>
-              {PRO_PERKS.map((perk) => (
-                <View key={perk.title} style={styles.perkRow}>
-                  <View style={[styles.perkIcon, { backgroundColor: colors.accentSoft }]}>
-                    <Ionicons name={perk.icon} size={17} color={colors.accent} />
-                  </View>
+              {PRO_PERKS.map((perk, idx) => (
+                <View
+                  key={perk.title}
+                  style={[
+                    styles.perkRow,
+                    idx < PRO_PERKS.length - 1 && {
+                      borderBottomWidth: StyleSheet.hairlineWidth,
+                      borderBottomColor: colors.border,
+                      paddingBottom: 12,
+                    },
+                  ]}>
+                  <Text style={[styles.perkGlyph, { color: colors.accent }]}>{perk.glyph}</Text>
                   <View style={styles.perkText}>
                     <Text style={[styles.perkTitle, { color: colors.text }]}>{perk.title}</Text>
                     <Text style={[styles.perkDesc, { color: colors.textSecondary }]}>
@@ -139,7 +146,6 @@ export function ProUpgradeModal({ visible, onClose, onUpgraded }: ProUpgradeModa
                   { backgroundColor: colors.accent },
                   pressed && { opacity: 0.85 },
                 ]}>
-                <Ionicons name="sparkles" size={16} color={colors.onAccent} />
                 <Text style={[styles.upgradeBtnText, { color: colors.onAccent }]}>
                   Erken Erişimi Ücretsiz Aktifleştir
                 </Text>
@@ -171,7 +177,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 460,
     maxHeight: '90%',
-    borderRadius: 14,
+    borderRadius: 0,
     borderWidth: 1,
     overflow: 'hidden',
   },
@@ -199,7 +205,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 4,
+    borderRadius: 0,
   },
   proPillText: {
     color: '#1C1410',
@@ -227,7 +233,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 8,
     padding: 10,
-    borderRadius: 8,
+    borderRadius: 0,
     borderWidth: 1,
   },
   freeNoteText: {
@@ -243,24 +249,23 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 11,
   },
-  perkIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
+  perkGlyph: {
+    width: 22,
+    fontSize: 16,
+    lineHeight: 20,
+    textAlign: 'center',
   },
   perkText: {
     flex: 1,
     gap: 2,
   },
   perkTitle: {
-    fontSize: 13.5,
+    fontSize: 14.5,
     fontWeight: '800',
   },
   perkDesc: {
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: 13,
+    lineHeight: 18,
   },
   upgradeBtn: {
     flexDirection: 'row',
@@ -268,7 +273,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 7,
     paddingVertical: 13,
-    borderRadius: 10,
+    borderRadius: 0,
     marginTop: 4,
   },
   upgradeBtnText: {
@@ -288,7 +293,7 @@ const styles = StyleSheet.create({
   cancelBtn: {
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 8,
+    borderRadius: 0,
     borderWidth: 1,
   },
   cancelBtnText: {

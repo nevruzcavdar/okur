@@ -493,7 +493,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 6,
+    borderRadius: 0,
     borderWidth: 1,
   },
   backBtnText: { fontSize: 13, fontWeight: '700' },
@@ -538,7 +538,7 @@ const styles = StyleSheet.create({
   followPill: {
     paddingHorizontal: 11,
     paddingVertical: 5,
-    borderRadius: 4,
+    borderRadius: 0,
   },
   followPillText: {
     fontSize: 10.5,
@@ -557,7 +557,7 @@ const styles = StyleSheet.create({
   lockedBox: {
     margin: 16,
     padding: 24,
-    borderRadius: 10,
+    borderRadius: 0,
     borderWidth: 1,
     alignItems: 'center',
     gap: 8,

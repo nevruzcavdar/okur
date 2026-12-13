@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 6,
+    borderRadius: 0,
     borderWidth: 1,
   },
   mobileSignInText: {
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 12,
     paddingVertical: 7,
-    borderRadius: 5,
+    borderRadius: 0,
   },
   logBtnText: {
     fontSize: 14,

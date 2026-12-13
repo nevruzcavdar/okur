@@ -416,7 +416,7 @@ const styles = StyleSheet.create({
   loadingText: { fontSize: 14 },
   errorText: { fontSize: 14, textAlign: 'center' },
   emptyText: { fontSize: 13, paddingHorizontal: 16, fontStyle: 'italic' },
-  retryBtn: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10 },
+  retryBtn: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 0 },
   retryText: { fontWeight: '700', fontSize: 14 },
 
   cta: {
@@ -426,7 +426,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginTop: 24,
     padding: 14,
-    borderRadius: 12,
+    borderRadius: 0,
     borderWidth: 1,
   },
   ctaText: { flex: 1, fontSize: 14, fontWeight: '700' },

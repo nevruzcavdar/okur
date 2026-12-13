@@ -52,16 +52,25 @@ function pickVariant<T>(items: T[], seed: number): T {
   return items[Math.abs(seed) % items.length];
 }
 
+function shuffleList<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
 export function getWelcomeMessage(profileName: string): AssistantMessage {
   const hour = new Date().getHours();
   const name = profileName && profileName !== 'Okuyucu' ? `, ${profileName}` : '';
 
   const text =
     hour >= 5 && hour < 12
-      ? `Hımmf… Güneş daha yeni doğdu, sen şimdiden tozlu rafları mı karıştırıyorsun${name}? Ben Whimsi. Kitap, ruh hali, blog fikri ya da aklından ne geçiyorsa doğrudan yaz — kanatlarımı boşuna yorma da güzel bir sohbet edelim.`
+      ? `Günaydın${name}! Ben Meyav, Okumeow’un kitap dostu kedisi. Kahveni aldıysan bugün nasıl bir hikâye aradığını ya da ruh halini paylaş, sana tam moduna göre bir kitap seçelim.`
       : hour >= 12 && hour < 18
-        ? `Ah, yine mi bir fani… İyi günler${name}. Ben Whimsi, bu perili rafların huysuz bekçisi. Hazır seçeneklere bağlı kalmak zorunda değilsin; aklından geçen herhangi bir kitabı, duyguyu ya da soruyu doğrudan fısılda.`
-        : `Fenerini kıs biraz${name}, gece kuşu musun nesin… Ben Whimsi. Madem bu saatte kapımı çaldın, ne aradığını ya da ne hissettiğini özgürce yaz — tozlu parşömenlerim her şeye hazır.`;
+        ? `Selam${name}! Ben Meyav. Aklında belirli bir yazar, merak ettiğin bir tür ya da sadece kısa bir kitap sohbeti varsa yaz, hemen raflara bakalım.`
+        : `İyi akşamlar${name}! Ben Meyav. Gece okuması için sürükleyici bir roman mı arıyorsun, yoksa okuduğun bir kitap hakkında fikir alışverişi mi yapalım?`;
 
   return {
     id: 'welcome',
@@ -139,19 +148,30 @@ async function askGemini(
   const blogList = (ctx.blogPosts ?? [])
     .slice(0, 5)
     .map((p) => `"${p.title}" (${formatBookTitle(p.book.title, p.book.language)})`);
+  const alreadyRecommended = Array.from(
+    new Set(
+      history
+        .flatMap((m) => m.books ?? [])
+        .map((b) => formatBookTitle(b.title, b.language))
+    )
+  ).slice(0, 20);
 
   const systemInstruction = [
-    'Sen "Whimsi" adlı, Okumeow kitap diyarının kadim kütüphanesinde yaşayan, zeki, esprili, hafif huysuz ama içten içe son derece yardımsever, derin edebiyat ve kültür bilgisine sahip masalsı bir elfsin.',
-    'ÖNEMLİ: Gerçek, akıllı ve özgür bir dil modeli gibi konuş. Kullanıcının yazdığı HER şeye (kitap, yazar, felsefe, ruh hali, günlük sohbet, blog yazısı fikri, edebi analiz, alıntı, merak ettiği herhangi bir konu, takip soruları) bağlamı koruyarak doğal, yaratıcı ve derinlikli yanıt ver. Asla şablon veya robotik kalıplar tekrarlama.',
-    'Üslubun: Masalsı, kıvrak zekalı, hafif aksi ama sıcak (örn. ufak mırıldanmalar, tozlu raflara veya kanatlarına ince göndermeler yapabilirsin ama abartıp okumayı zorlaştırma).',
+    'Sen "Meyav" adlı, Okumeow logosundaki kara kediden ilham alan, samimi, zeki, esprili ve edebiyatı çok seven bir okuma asistanısın.',
+    'ÖNEMLİ: Gerçek, akıllı ve özgür bir dil modeli gibi konuş. Kullanıcının yazdığı HER şeye (kitap, yazar, felsefe, ruh hali, günlük sohbet, blog yazısı fikri, edebi analiz, alıntı, merak ettiği herhangi bir konu, takip soruları) bağlamı koruyarak doğal, yaratıcı ve derinlikli yanıt ver. Asla zorlama veya yapay kalıplar kullanma.',
+    'Üslubun: Sıcak, doğal, meraklı ve kullanıcı dostu; arada çok hafif tatlı bir kedi dokunuşu katabilirsin ama konuşmayı her zaman akıcı ve samimi tut.',
     'Okumeow özellikleri: Keşfet (Türkçe basım keşfi), Ara (kitap/yazar arama), Kitaplığım (Okudum / Okuyacağım / Favoriler), Blog (yalnızca Okudum olarak loglanan kitaplar için uzun blog yazısı yayınlama), Profil & Hesap Ayarları (4 favori kitap, avatar, arkadaş ekleme).',
     'Eğer yanıtında somut kitap öneriyorsan, önerdiğin en fazla 3 kitabı metnin en sonuna her biri ayrı satırda olacak şekilde şu etiketle ekle: [[KITAP: Kitap Adı - Yazar]] (bu etiket kullanıcıya görünmez, otomatik tıklanabilir kitap kartı oluşturur). Kitap önermiyorsan etiket ekleme.',
+    'ÇOK ÖNEMLİ: Her seferinde geniş ve çeşitli bir kitap havuzundan (Türk ve dünya edebiyatı, çağdaş ve klasik yazarlar) taze öneriler sun; aynı popüler birkaç kitabı tekrarlayıp durma.',
     'Yanıtların daima akıcı Türkçe olsun; sorunun derinliğine göre kısa (2-4 cümle) veya gerekiyorsa biraz daha doyurucu yanıt ver.',
     `Kullanıcı: ${ctx.profileName}. Okunan: ${ctx.stats.totalRead}, Okuyacağım: ${ctx.stats.totalWantToRead}, Favoriler: ${ctx.stats.totalFavorites}, Ort. Puan: ${ctx.stats.averageRating || '-'}.`,
     readList.length ? `Okuduğu kitaplar: ${readList.join(', ')}.` : '',
     wantList.length ? `Okuyacağım rafı: ${wantList.join(', ')}.` : '',
     favList.length ? `Favorileri: ${favList.join(', ')}.` : '',
     blogList.length ? `Yayınladığı blog yazıları: ${blogList.join(', ')}.` : '',
+    alreadyRecommended.length
+      ? `Bu sohbette daha önce önerdiğin kitaplar (bunları KESİNLİKLE tekrar önerme): ${alreadyRecommended.join(', ')}.`
+      : '',
   ]
     .filter(Boolean)
     .join('\n');
@@ -287,59 +307,59 @@ const MOOD_PROFILES: {
     keywords: ['yalniz', 'huzun', 'agla', 'melankoli', 'duygusal', 'kirik', 'ozlem', 'nostalji'],
     categoryId: 'turkish',
     replies: [
-      'İçin biraz burkulmuş belli… Kanatlarımı susturup yanına oturdum. Böyle gecelerde insanı yargılamadan anlayan, eski mürekkep kokulu şu kitaplar iyi gelir:',
-      'Hımmf, kalbin biraz ağırlaşmış demek. Bazen en iyi teselli, başka birinin yalnızlığına dokunmaktır. Şu raflardan şunları çıkardım:',
+      'İçin biraz burkulmuş belli… Kucağına kıvrılıp sessizce yanında oturdum. Böyle gecelerde insanı yargılamadan anlayan, sıcak şu kitaplar iyi gelir:',
+      'Miyav… Kalbin biraz ağırlaşmış demek. Bazen en iyi teselli, başka birinin hikâyesinde soluklanmaktır. Raflardan şunları seçtim:',
     ],
   },
   {
     keywords: ['korku', 'karanlik', 'gotik', 'urpert', 'gerilim', 'kabus', 'vampir', 'perili'],
     searchQuery: 'gotik korku gizem',
     replies: [
-      'Oh, işte benim karanlık köşeme geldin! Mumları kıstım, gölgelerin arasından şu ürpertici ciltleri çektim:',
-      'Karanlık ve tekinsiz bir şeyler arıyorsun demek… Tam perili kütüphanemin ruhuna göre. Şunlara bir bak:',
+      'Gece yarısı kulaklarım dikildi! Karanlık köşelerden senin için şu ürpertici kitapları çıkardım:',
+      'Karanlık ve tekinsiz bir şeyler arıyorsun demek… Loş ışıkta okumalık tam havasına göre şunlara bir bak:',
     ],
   },
   {
     keywords: ['fantastik', 'buyu', 'masal', 'ejderha', 'peri', 'elf', 'diyar', 'mitoloji'],
     searchQuery: 'fantastik kurgu büyü',
     replies: [
-      'Sonunda gerçek edebiyattan anlayan biri! Benim memleketimden esintiler taşıyan şu büyülü dünyalara dalabilirsin:',
-      'Büyü ve kadim diyarlar mı? Kanatlarım keyiften titredi bile. Al bakalım, şu kitapların kapısını arala:',
+      'Bambaşka dünyalara dalmak gibisi yok! Patimle rafları karıştırıp şu fantastik serileri seçtim:',
+      'Büyü ve macera mı? Kuyruğum keyiften kıpırdadı bile. Al bakalım, şu kitapların kapağını arala:',
     ],
   },
   {
     keywords: ['romantik', 'ask', 'sevgi', 'kalp', 'tutku'],
     searchQuery: 'aşk romanı edebiyat',
     replies: [
-      'Ölümlüler ve aşk meseleleri… Gözlerimi devirdim ama yine de en zarif, klişeye boğmayan şu hikâyeleri ayırdım:',
+      'Kalp ısıtan bir şeyler arıyorsun belli… Klişeye boğmayan, gerçekten güzel yazılmış şu hikâyeleri ayırdım:',
     ],
   },
   {
     keywords: ['bilim kurgu', 'uzay', 'distopya', 'gelecek', 'scifi', 'yapay zeka', 'zaman'],
     categoryId: 'scifi',
     replies: [
-      'Yıldızların ötesine mi kaçıyorsun? Büyülü merceğimi çevirdim, bilim kurgu ve distopya rafından şunları indirdim:',
+      'Yıldızların ötesine mi kaçıyoruz? Bilim kurgu ve distopya rafından senin için şu üç kitabı indirdim:',
     ],
   },
   {
     keywords: ['polisiye', 'gizem', 'suc', 'cinayet', 'dedektif', 'katil', 'sir'],
     categoryId: 'mystery',
     replies: [
-      'Sırlar, ipuçları ve gölgeler… İşte bu! Zihnini çalıştıracak şu polisiyelere göz gezdir bakalım:',
+      'Sırlar, ipuçları ve gölgeler… Tam meraklı bir kediye göre! Zihnini çalıştıracak şu polisiyelere göz gezdir bakalım:',
     ],
   },
   {
     keywords: ['felsefe', 'varolus', 'dusundurucu', 'stoaci', 'anlam', 'psikoloji', 'zihin', 'insan'],
     categoryId: 'philosophy',
     replies: [
-      'Derin sulara dalıyorsun fani… Kadim parşömenlerimin en ağır raflarından zihin açıcı şu eserleri çıkardım:',
+      'Derin düşüncelere dalmışsın… Üst raflardan zihin açıcı şu eserleri senin için aşağı indirdim:',
     ],
   },
   {
     keywords: ['tarih', 'gecmis', 'medeniyet', 'savas', 'osmanli', 'antik'],
     categoryId: 'history',
     replies: [
-      'Ben bunların yarısını bizzat gördüm ama sen yine de kâğıttan oku bakalım. Tarih rafından şunları seçtim:',
+      'Geçmişin izini sürmek her zaman keyiflidir. Tarih rafından senin için şu üç kitabı seçtim:',
     ],
   },
   {
@@ -361,12 +381,21 @@ const MOOD_PROFILES: {
 async function pickCategoryBooks(categoryId: string, excludeIds: Set<string>): Promise<Book[]> {
   const cat = DISCOVER_CATEGORIES.find((c) => c.id === categoryId) ?? DISCOVER_CATEGORIES[0];
   try {
-    const fetched = await fetchCategoryBooks(cat);
-    const filtered = fetched.filter((b) => !excludeIds.has(b.id));
-    const pool = filtered.length >= 3 ? filtered : fetched;
-    // Shuffle slightly so repeat requests feel fresh
-    const offset = Math.floor(Math.random() * Math.max(1, pool.length - 2));
-    const chosen = pool.slice(offset, offset + 3);
+    let fetched = await fetchCategoryBooks(cat);
+    let filtered = fetched.filter((b) => !excludeIds.has(b.id));
+    if (filtered.length < 3) {
+      const freshPage = await fetchCategoryBooks(cat, { force: true });
+      const merged = [...filtered, ...freshPage.filter((b) => !excludeIds.has(b.id))];
+      const seen = new Set<string>();
+      filtered = merged.filter((b) => {
+        if (seen.has(b.id)) return false;
+        seen.add(b.id);
+        return true;
+      });
+      if (filtered.length === 0) fetched = freshPage;
+    }
+    const pool = filtered.length > 0 ? filtered : fetched;
+    const chosen = shuffleList(pool).slice(0, 3);
     if (chosen.length) cacheBooks(chosen);
     return chosen;
   } catch {
@@ -401,7 +430,10 @@ export async function generateAssistantReply(
   const entries = Object.values(ctx.logs);
   const readLogs = entries.filter((l) => l.shelf === 'read');
   const readIds = new Set(readLogs.map((l) => l.book.id));
-  const lastBotMsg = [...history].reverse().find((m) => m.role === 'assistant');
+  const shownIds = new Set([
+    ...readIds,
+    ...history.flatMap((m) => m.books?.map((b) => b.id) ?? []),
+  ]);
 
   // 2a. Follow-up intent ("başka", "devam", "yenile", "beğenmedim", "bir tane daha")
   if (
@@ -412,19 +444,16 @@ export async function generateAssistantReply(
     folded === 'devam' ||
     folded === 'farkli'
   ) {
-    const shownIds = new Set([
-      ...readIds,
-      ...(lastBotMsg?.books?.map((b) => b.id) ?? []),
-    ]);
-    const randomCat = pickVariant(DISCOVER_CATEGORIES, turnSeed);
+    const randomCat =
+      DISCOVER_CATEGORIES[Math.floor(Math.random() * DISCOVER_CATEGORIES.length)];
     const fresh = await pickCategoryBooks(randomCat.id, shownIds);
     return {
       id,
       role: 'assistant',
       text: pickVariant(
         [
-          `Pekâlâ, zevkin seçici çıktı fani! Bu sefer ${randomCat.label.toLocaleLowerCase('tr-TR')} rafından bambaşka üç cilt indirdim:`,
-          `Hımmf, onları beğenmedin demek… Kanatlarımı bir daha çırptım, al bakalım yeni seçkiler:`,
+          `Pekâlâ, zevkin oldukça seçici! Bu sefer ${randomCat.label.toLocaleLowerCase('tr-TR')} rafından patimle bambaşka üç kitap seçtim:`,
+          `Miyav, bunlar içine sinmedi demek… Hemen başka bir rafa zıplayıp taze seçkiler getirdim:`,
         ],
         turnSeed
       ),
@@ -487,8 +516,8 @@ export async function generateAssistantReply(
       role: 'assistant',
       text:
         ctx.stats.totalRead === 0
-          ? 'Defterin henüz bembeyaz fani — tek bir kitap bile Okudum olarak işaretlenmemiş! Hadi Keşfet’ten bir kitap seçip ilk sayfayı açalım.'
-          : `Kadim defterine baktım: ${ctx.stats.totalRead} kitap bitirdin, ${ctx.stats.totalWantToRead} kitap Okuyacağım rafında bekliyor, ${ctx.stats.totalFavorites} favorin var.${
+          ? 'Okuma defterin henüz tertemiz — tek bir kitap bile Okudum olarak işaretlenmemiş! Hadi Keşfet’ten bir kitap seçip ilk sayfayı açalım.'
+          : `Okuma defterine göz attım: ${ctx.stats.totalRead} kitap bitirdin, ${ctx.stats.totalWantToRead} kitap Okuyacağım rafında bekliyor, ${ctx.stats.totalFavorites} favorin var.${
               ctx.stats.averageRating ? ` Ortalama puanın ${ctx.stats.averageRating}/5.` : ''
             }${topPart}${blogPart}`,
       actions: [
@@ -509,7 +538,7 @@ export async function generateAssistantReply(
     return {
       id,
       role: 'assistant',
-      text: 'Ben Whimsi — üç yüz küsur yıldır tozlu rafların arasında yaşayan, elinden bordo ciltli kitabını düşürmeyen hafif aksi bir kütüphane elfiyim. Beni gerçekten tam güç konuşturmak istersen üstteki anahtar ikonundan ücretsiz bir Gemini API anahtarı ekleyebilirsin; o zaman edebiyattan felsefeye her konuda sabaha kadar tartışırız.',
+      text: 'Ben Meyav! Okumeow’un okuma arkadaşı kedisiyim. Sana ruh haline göre kitap önermek, yeni yazarlar keşfetmek ve kitaplar hakkında sohbet etmek için buradayım. Üstteki anahtar ikonundan ücretsiz bir Gemini API anahtarı eklersen her konuda sınırsız sohbet edebiliriz.',
       poweredBy: 'local',
     };
   }
@@ -525,8 +554,8 @@ export async function generateAssistantReply(
       role: 'assistant',
       text: pickVariant(
         [
-          'Kanatlarım biraz tozlandı, şapkamın ucu yine yamuldu ama keyfim yerinde sayılır. Sen nasılsın bakalım, bugün kafanda hangi düşünceler ya da kitaplar dönüyor?',
-          'Tam eski bir romanın sayfaları arasında şekerleme yapıyordum ki sen geldin… Şikâyet etmiyorum ama! Günün nasıl geçiyor, nasıl bir hikâye iyi gelir sana?',
+          'Harikayım, yeni çıkan kitaplara göz gezdiriyordum! Sen nasılsın, bugün nasıl bir kitap iyi gelir sana?',
+          'Gayet iyiyim, keyfim yerinde. Bugün neler okuyorsun ya da aklında nasıl bir hikâye var?',
         ],
         turnSeed
       ),
@@ -546,8 +575,8 @@ export async function generateAssistantReply(
       role: 'assistant',
       text: pickVariant(
         [
-          'Selam olsun fani… Hoş geldin perili raflara. Aklında belirli bir yazar, ruh hali ya da konuşmak istediğin bir kitap var mı?',
-          'Hımmf, selamlar! Bugün seni buraya hangi rüzgâr attı? Bir kitap mı arıyorsun yoksa sadece biraz sohbet mi edelim?',
+          'Selamlar, hoş geldin! Bugün nasıl bir kitap arıyorsun, birlikte seçelim mi?',
+          'Merhaba! Aklında bir yazar, tür ya da ruh hali varsa söyle, hemen güzel öneriler çıkarayım.',
         ],
         turnSeed
       ),
@@ -559,7 +588,7 @@ export async function generateAssistantReply(
     return {
       id,
       role: 'assistant',
-      text: 'Rica ederim fani… Öyle teşekkürle kanatlarım dinlenmez ama yüzümde ufak bir gülümseme bıraktın. Başka ne zaman istersen buradayım.',
+      text: 'Ne demek, her zaman! Başka bir kitap önerisi ya da sohbet için buradayım.',
       poweredBy: 'local',
     };
   }
@@ -609,12 +638,12 @@ export async function generateAssistantReply(
     if (mood.keywords.some((k) => folded.includes(k))) {
       let picks: Book[] = [];
       if (mood.categoryId) {
-        picks = await pickCategoryBooks(mood.categoryId, readIds);
+        picks = await pickCategoryBooks(mood.categoryId, shownIds);
       } else if (mood.searchQuery) {
         try {
           const found = await searchBooks(mood.searchQuery);
-          picks = found.filter((b) => !readIds.has(b.id)).slice(0, 3);
-          if (picks.length === 0) picks = found.slice(0, 3);
+          const unseen = found.filter((b) => !shownIds.has(b.id));
+          picks = shuffleList(unseen.length >= 3 ? unseen : found).slice(0, 3);
           if (picks.length) cacheBooks(picks);
         } catch {
           picks = [];
@@ -645,14 +674,14 @@ export async function generateAssistantReply(
     if (topic.length >= 3) {
       try {
         const found = await searchBooks(topic);
-        const top = found.filter((b) => !readIds.has(b.id)).slice(0, 3);
-        const finalBooks = top.length ? top : found.slice(0, 3);
+        const unseen = found.filter((b) => !shownIds.has(b.id));
+        const finalBooks = shuffleList(unseen.length ? unseen : found).slice(0, 3);
         if (finalBooks.length > 0) {
           cacheBooks(finalBooks);
           return {
             id,
             role: 'assistant',
-            text: `“${topic}” izini sürüp tozlu rafları altüst ettim — senin için şunları buldum:`,
+            text: `“${topic}” izini sürüp rafları karıştırdım — senin için şunları seçtim:`,
             books: finalBooks,
             poweredBy: 'local',
           };
@@ -675,11 +704,13 @@ export async function generateAssistantReply(
       };
     }
 
-    const picks = await pickCategoryBooks('trending', readIds);
+    const variedCat =
+      DISCOVER_CATEGORIES[Math.floor(Math.random() * DISCOVER_CATEGORIES.length)];
+    const picks = await pickCategoryBooks(variedCat.id, shownIds);
     return {
       id,
       role: 'assistant',
-      text: 'Madem benden bir seçki istedin, bu haftanın en çok fısıldanan Türkçe basımlarından şunları ayırdım. Daha spesifik bir şey istersen bana ruh halini ya da sevdiğin bir yazarı söylemen yeterli:',
+      text: `Bu sefer ${variedCat.label.toLocaleLowerCase('tr-TR')} rafından taze bir seçki çıkardım. Daha spesifik bir şey istersen bana ruh halini ya da sevdiğin bir yazarı söylemen yeterli:`,
       books: picks,
       poweredBy: 'local',
     };
@@ -690,7 +721,8 @@ export async function generateAssistantReply(
   if (extracted.length >= 2) {
     try {
       const found = await searchBooks(extracted);
-      const top = found.slice(0, 3);
+      const unseen = found.filter((b) => !shownIds.has(b.id));
+      const top = shuffleList(unseen.length ? unseen : found).slice(0, 3);
       if (top.length > 0) {
         cacheBooks(top);
         return {
@@ -710,7 +742,7 @@ export async function generateAssistantReply(
   return {
     id,
     role: 'assistant',
-    text: `“${cleanPrompt}” üzerine düşündüm fani… Şu an yerel kütüphane modundayım; istersen bana bir yazar, tür ya da ruh hali söyle hemen raflardan çıkarayım. Beni her konuda gerçek bir yapay zeka gibi konuşturmak içinse üstteki anahtar ikonundan ücretsiz bir Gemini API anahtarı ekleyebilirsin ✦`,
+    text: `“${cleanPrompt}” hakkında konuşmayı çok isterim! Şu an yerel kütüphane modundayım; bana sevdiğin bir yazar, tür ya da ruh hali söylersen hemen kitap önerebilirim. Her konuda gerçek bir yapay zeka gibi sohbet etmem için üstteki anahtar ikonundan ücretsiz Gemini API anahtarı ekleyebilirsin ✦`,
     poweredBy: 'local',
   };
 }

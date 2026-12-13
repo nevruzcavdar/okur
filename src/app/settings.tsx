@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import * as ImagePicker from 'expo-image-picker';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -24,6 +24,7 @@ import { PAGE_MAX_WIDTH, WIDE_BREAKPOINT } from '@/constants/okuboxd-theme';
 import { Fonts } from '@/constants/theme';
 import { useAuth } from '@/context/auth-context';
 import { useLibrary } from '@/context/library-context';
+import { CAT_AVATARS } from '@/data/cat-avatars';
 import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
 import { supabase } from '@/lib/supabase';
 import { searchBooks } from '@/services/book-api';
@@ -205,27 +206,6 @@ function AccountSettingsContent() {
     setPickerResults([]);
     setIsSearchingPicker(false);
     setPickerSlot(slotIndex);
-  };
-
-  const handlePickAvatar = async () => {
-    if (Platform.OS !== 'web') {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) {
-        Alert.alert('İzin Gerekli', 'Fotoğraf seçmek için galeri erişim izni vermelisin.');
-        return;
-      }
-    }
-
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.7,
-    });
-
-    if (!result.canceled && result.assets[0]?.uri) {
-      updateProfileSettings({ avatarUri: result.assets[0].uri });
-    }
   };
 
   const handleUpdatePassword = async () => {
@@ -604,7 +584,7 @@ function AccountSettingsContent() {
             <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
               <Text style={[styles.cardTitle, { color: colors.text }]}>Profil Avatarı</Text>
               <Text style={[styles.cardDesc, { color: colors.textSecondary }]}>
-                Profilin için bir fotoğraf yükle veya nostaljik renk paletinden bir arka plan seç.
+                Profilin için kedi koleksiyonundan bir avatar seç veya baş harf rengi belirle.
               </Text>
 
               <View style={styles.avatarPreviewWrap}>
@@ -616,14 +596,30 @@ function AccountSettingsContent() {
                 />
               </View>
 
-              <View style={styles.avatarBtnsRow}>
-                <Pressable
-                  onPress={() => void handlePickAvatar()}
-                  style={[styles.savePrimaryBtn, { backgroundColor: colors.accent }]}>
-                  <Ionicons name="image-outline" size={16} color={colors.onAccent} />
-                  <Text style={[styles.savePrimaryText, { color: colors.onAccent }]}>Fotoğraf Seç</Text>
-                </Pressable>
-                {profileSettings.avatarUri ? (
+              <View style={styles.catGrid}>
+                {CAT_AVATARS.map((item) => {
+                  const active = profileSettings.avatarUri === item.id;
+                  return (
+                    <Pressable
+                      key={item.id}
+                      onPress={() => updateProfileSettings({ avatarUri: item.id })}
+                      style={({ pressed }) => [
+                        styles.catCell,
+                        {
+                          backgroundColor: colors.background,
+                          borderColor: active ? colors.accent : colors.border,
+                          borderWidth: active ? 2 : 1,
+                        },
+                        pressed && { opacity: 0.8 },
+                      ]}>
+                      <Image source={item.source} style={styles.catCellImg} contentFit="contain" />
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              {profileSettings.avatarUri ? (
+                <View style={styles.avatarBtnsRow}>
                   <Pressable
                     onPress={() => updateProfileSettings({ avatarUri: undefined })}
                     style={[
@@ -631,11 +627,11 @@ function AccountSettingsContent() {
                       { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
                     ]}>
                     <Text style={[styles.secondaryBtnText, { color: colors.text }]}>
-                      Fotoğrafı Kaldır
+                      Baş Harf Avatarına Dön
                     </Text>
                   </Pressable>
-                ) : null}
-              </View>
+                </View>
+              ) : null}
 
               <View style={styles.swatchesSection}>
                 <Text style={[styles.label, { color: colors.textSecondary }]}>Avatar Rengi</Text>
@@ -901,7 +897,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 7,
-    borderRadius: 5,
+    borderRadius: 0,
     borderWidth: 1,
   },
   backProfileText: { fontSize: 12.5, fontWeight: '700' },
@@ -933,7 +929,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 12, fontWeight: '700' },
   input: {
     borderWidth: 1,
-    borderRadius: 6,
+    borderRadius: 0,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
@@ -956,7 +952,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 18,
     paddingVertical: 10,
-    borderRadius: 6,
+    borderRadius: 0,
   },
   savePrimaryText: { fontSize: 13.5, fontWeight: '800' },
   saveSuccess: { fontSize: 13, fontWeight: '700' },
@@ -964,7 +960,7 @@ const styles = StyleSheet.create({
   favSubtitle: { fontSize: 12.5, lineHeight: 18, marginTop: -4 },
   slotsRow: { flexDirection: 'row', gap: 10, marginTop: 4 },
   emptySlot: {
-    borderRadius: 5,
+    borderRadius: 0,
     borderWidth: 1.5,
     borderStyle: 'dashed',
     alignItems: 'center',
@@ -976,7 +972,7 @@ const styles = StyleSheet.create({
     right: -6,
     width: 22,
     height: 22,
-    borderRadius: 11,
+    borderRadius: 0,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
@@ -984,18 +980,35 @@ const styles = StyleSheet.create({
 
   card: {
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: 0,
     padding: 18,
     gap: 12,
   },
   cardTitle: { fontSize: 16, fontWeight: '800' },
   cardDesc: { fontSize: 13.5, lineHeight: 20 },
   avatarPreviewWrap: { alignItems: 'center', paddingVertical: 10 },
+  catGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    justifyContent: 'center',
+  },
+  catCell: {
+    width: 88,
+    height: 88,
+    padding: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  catCellImg: {
+    width: 70,
+    height: 70,
+  },
   avatarBtnsRow: { flexDirection: 'row', justifyContent: 'center', gap: 10, flexWrap: 'wrap' },
   secondaryBtn: {
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: 6,
+    borderRadius: 0,
     borderWidth: 1,
   },
   secondaryBtnText: { fontSize: 13, fontWeight: '700' },
@@ -1020,7 +1033,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: 6,
+    borderRadius: 0,
     borderWidth: 1,
   },
   dangerBtnText: { fontSize: 13, fontWeight: '700' },
@@ -1037,8 +1050,8 @@ const styles = StyleSheet.create({
   sheet: {
     padding: 16,
     gap: 12,
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
+    borderTopLeftRadius: 0,
+    borderTopRightRadius: 0,
     borderWidth: 1,
     borderBottomWidth: 0,
     width: '100%',

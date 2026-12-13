@@ -8,6 +8,7 @@ import { BookCover } from '@/components/book-cover';
 import { StarRating } from '@/components/star-rating';
 import { PAGE_MAX_WIDTH, WIDE_BREAKPOINT } from '@/constants/okuboxd-theme';
 import { Fonts } from '@/constants/theme';
+import { resolveAvatarSource } from '@/data/cat-avatars';
 import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
 import { cacheBooks } from '@/services/book-cache';
 import { BlogPost, Book, BookLog } from '@/types/book';
@@ -44,10 +45,11 @@ export function Avatar({
   bgColor?: string;
 }) {
   const colors = useOkuboxdTheme();
-  if (uri) {
+  const resolvedSource = resolveAvatarSource(uri);
+  if (resolvedSource) {
     return (
       <Image
-        source={{ uri }}
+        source={resolvedSource}
         style={{
           width: size,
           height: size,
@@ -57,6 +59,7 @@ export function Avatar({
           backgroundColor: colors.surfaceElevated,
         }}
         contentFit="cover"
+        contentPosition="center"
       />
     );
   }
@@ -724,7 +727,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderRadius: 4,
+    borderRadius: 0,
     marginBottom: 14,
     paddingHorizontal: 6,
   },
@@ -764,13 +767,13 @@ const styles = StyleSheet.create({
 
   watchlistEmpty: {
     borderWidth: 1,
-    borderRadius: 6,
+    borderRadius: 0,
     padding: 16,
     alignItems: 'center',
   },
   watchlistBox: {
     borderWidth: 1,
-    borderRadius: 6,
+    borderRadius: 0,
     padding: 8,
     overflow: 'hidden',
     justifyContent: 'center',
@@ -779,7 +782,7 @@ const styles = StyleSheet.create({
   watchlistItem: {
     position: 'absolute',
     top: 0,
-    borderRadius: 5,
+    borderRadius: 0,
     borderWidth: 1.5,
     shadowColor: '#000',
     shadowOpacity: 0.22,
@@ -790,7 +793,7 @@ const styles = StyleSheet.create({
 
   histogramCard: {
     borderWidth: 1,
-    borderRadius: 6,
+    borderRadius: 0,
     padding: 12,
   },
   histogram: { flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 56 },
@@ -825,7 +828,7 @@ const styles = StyleSheet.create({
   diaryDateBox: {
     width: 42,
     height: 44,
-    borderRadius: 5,
+    borderRadius: 0,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -838,7 +841,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 6,
+    borderRadius: 0,
     borderWidth: 1,
   },
   tagBadgeText: { fontSize: 12.5, fontWeight: '700' },

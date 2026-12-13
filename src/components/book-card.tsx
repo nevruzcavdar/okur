@@ -28,6 +28,8 @@ export function BookGridCard({ book, width, entranceDelay }: BookGridCardProps) 
 
   const [isHovered, setIsHovered] = useState(false);
   const [hover] = useState(() => new Animated.Value(0));
+  const [floatVal] = useState(() => new Animated.Value(0));
+  const [driftVal] = useState(() => new Animated.Value(0));
   const [appear] = useState(() => new Animated.Value(entranceDelay !== undefined ? 0 : 1));
 
   useEffect(() => {
@@ -45,12 +47,61 @@ export function BookGridCard({ book, width, entranceDelay }: BookGridCardProps) 
     return () => anim.stop();
   }, [appear, entranceDelay]);
 
+  useEffect(() => {
+    if (!isHovered) {
+      floatVal.setValue(0);
+      driftVal.setValue(0);
+      return;
+    }
+
+    const floatLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(floatVal, {
+          toValue: 1,
+          duration: 1500,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(floatVal, {
+          toValue: 0,
+          duration: 1500,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+      ]),
+    );
+
+    const driftLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(driftVal, {
+          toValue: 1,
+          duration: 2100,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(driftVal, {
+          toValue: 0,
+          duration: 2100,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+      ]),
+    );
+
+    floatLoop.start();
+    driftLoop.start();
+    return () => {
+      floatLoop.stop();
+      driftLoop.stop();
+    };
+  }, [driftVal, floatVal, isHovered]);
+
   const animateHover = (toValue: number) => {
     setIsHovered(toValue > 0.5);
     Animated.spring(hover, {
       toValue,
-      friction: 7,
-      tension: 160,
+      friction: 6,
+      tension: 120,
       useNativeDriver: USE_NATIVE_DRIVER,
     }).start();
   };
@@ -60,9 +111,13 @@ export function BookGridCard({ book, width, entranceDelay }: BookGridCardProps) 
     router.push({ pathname: '/book/[id]', params: { id: book.id } });
   };
 
-  const liftY = hover.interpolate({ inputRange: [0, 1], outputRange: [0, -5] });
-  const scale = hover.interpolate({ inputRange: [0, 1], outputRange: [1, 1.025] });
-  const rotate = hover.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-1.2deg'] });
+  const baseLiftY = hover.interpolate({ inputRange: [0, 1], outputRange: [0, -6] });
+  const magicFloatY = floatVal.interpolate({ inputRange: [0, 1], outputRange: [1.5, -4.5] });
+  const liftY = Animated.add(baseLiftY, magicFloatY);
+  const driftX = driftVal.interpolate({ inputRange: [0, 1], outputRange: [-1.8, 1.8] });
+  const scale = hover.interpolate({ inputRange: [0, 1], outputRange: [1, 1.032] });
+  const rotate = driftVal.interpolate({ inputRange: [0, 1], outputRange: ['-1.6deg', '1.4deg'] });
+  const restingRotate = hover.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-0.4deg'] });
   const appearY = appear.interpolate({ inputRange: [0, 1], outputRange: [12, 0] });
 
   return (
@@ -79,7 +134,14 @@ export function BookGridCard({ book, width, entranceDelay }: BookGridCardProps) 
         <Animated.View
           style={[
             styles.coverWrapper,
-            { transform: [{ translateY: liftY }, { scale }, { rotate }] },
+            {
+              transform: [
+                { translateX: isHovered ? driftX : 0 },
+                { translateY: liftY },
+                { scale },
+                { rotate: isHovered ? rotate : restingRotate },
+              ],
+            },
           ]}>
           <BookCover
             uri={book.coverUrl}
@@ -117,14 +179,15 @@ export function BookGridCard({ book, width, entranceDelay }: BookGridCardProps) 
                   setShelf(book, log?.shelf === 'read' ? undefined : 'read');
                 }}
                 accessibilityLabel="Okudum"
-                style={[
+                style={({ hovered }: any) => [
                   styles.quickBtn,
-                  log?.shelf === 'read' && { backgroundColor: colors.accent },
+                  hovered && styles.quickBtnHovered,
                 ]}>
                 <Ionicons
                   name={log?.shelf === 'read' ? 'eye' : 'eye-outline'}
-                  size={13}
-                  color="#F7F3EA"
+                  size={16}
+                  color={log?.shelf === 'read' ? colors.accent : '#FAF6EE'}
+                  style={log?.shelf === 'read' ? styles.quickIconActive : styles.quickIconShadow}
                 />
               </Pressable>
               <Pressable
@@ -133,14 +196,15 @@ export function BookGridCard({ book, width, entranceDelay }: BookGridCardProps) 
                   setShelf(book, log?.shelf === 'want_to_read' ? undefined : 'want_to_read');
                 }}
                 accessibilityLabel="Okuyacağım"
-                style={[
+                style={({ hovered }: any) => [
                   styles.quickBtn,
-                  log?.shelf === 'want_to_read' && { backgroundColor: colors.want },
+                  hovered && styles.quickBtnHovered,
                 ]}>
                 <Ionicons
                   name={log?.shelf === 'want_to_read' ? 'bookmark' : 'bookmark-outline'}
-                  size={13}
-                  color="#F7F3EA"
+                  size={16}
+                  color={log?.shelf === 'want_to_read' ? colors.want : '#FAF6EE'}
+                  style={log?.shelf === 'want_to_read' ? styles.quickIconActive : styles.quickIconShadow}
                 />
               </Pressable>
               <Pressable
@@ -149,14 +213,15 @@ export function BookGridCard({ book, width, entranceDelay }: BookGridCardProps) 
                   toggleFavorite(book);
                 }}
                 accessibilityLabel="Favori"
-                style={[
+                style={({ hovered }: any) => [
                   styles.quickBtn,
-                  log?.isFavorite && { backgroundColor: colors.favorite },
+                  hovered && styles.quickBtnHovered,
                 ]}>
                 <Ionicons
                   name={log?.isFavorite ? 'heart' : 'heart-outline'}
-                  size={13}
-                  color="#F7F3EA"
+                  size={16}
+                  color={log?.isFavorite ? colors.favorite : '#FAF6EE'}
+                  style={log?.isFavorite ? styles.quickIconActive : styles.quickIconShadow}
                 />
               </Pressable>
             </View>
@@ -286,17 +351,27 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-around',
     alignItems: 'center',
-    paddingVertical: 5,
-    paddingHorizontal: 4,
-    borderRadius: 8,
-    backgroundColor: 'rgba(24, 17, 14, 0.86)',
+    backgroundColor: 'transparent',
+    paddingVertical: 2,
   },
   quickBtn: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    paddingHorizontal: 6,
+    paddingVertical: 4,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  quickBtnHovered: {
+    transform: [{ scale: 1.18 }],
+  },
+  quickIconShadow: {
+    textShadowColor: 'rgba(20, 14, 10, 0.78)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 5,
+  },
+  quickIconActive: {
+    textShadowColor: 'rgba(250, 246, 238, 0.92)',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 6,
   },
   title: {
     marginTop: 7,
@@ -322,7 +397,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 12,
-    borderRadius: 12,
+    borderRadius: 0,
     borderWidth: 1,
     gap: 12,
   },
@@ -348,7 +423,7 @@ const styles = StyleSheet.create({
   pill: {
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 999,
+    borderRadius: 0,
   },
   pillText: {
     fontSize: 11,

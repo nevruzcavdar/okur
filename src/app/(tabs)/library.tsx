@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
     paddingHorizontal: 18,
     paddingVertical: 11,
-    borderRadius: 10,
+    borderRadius: 0,
   },
   ctaText: {
     fontWeight: '700',

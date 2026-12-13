@@ -25,39 +25,39 @@ const CUTOUT_SPRITES: CutoutSprite[] = [
   {
     key: 'O',
     source: require('../../assets/images/logo-o1.png'),
-    aspect: 188 / 184,
-    heightScale: 1.18,
+    aspect: 120 / 147,
+    heightScale: 1.16,
     baseTilt: -2.5,
-    sparkColor: '#D0864B',
+    sparkColor: '#A93226',
   },
   {
     key: 'k',
     source: require('../../assets/images/logo-k.png'),
-    aspect: 114 / 148,
-    heightScale: 1.14,
+    aspect: 144 / 216,
+    heightScale: 1.18,
     baseTilt: 2,
-    sparkColor: '#C25648',
+    sparkColor: '#8FB935',
   },
   {
     key: 'u',
     source: require('../../assets/images/logo-u.png'),
-    aspect: 136 / 146,
-    heightScale: 1.06,
+    aspect: 120 / 120,
+    heightScale: 1.02,
     baseTilt: -2,
-    sparkColor: '#4B7051',
+    sparkColor: '#3B6E8C',
   },
   {
     key: 'm',
     source: require('../../assets/images/logo-m.png'),
-    aspect: 121 / 81,
-    heightScale: 0.78,
+    aspect: 123 / 180,
+    heightScale: 1.1,
     baseTilt: 1.5,
-    sparkColor: '#D0864B',
+    sparkColor: '#C85A32',
   },
   {
     key: 'e',
     source: require('../../assets/images/logo-e.png'),
-    aspect: 111 / 129,
+    aspect: 144 / 138,
     heightScale: 1.02,
     baseTilt: -2.5,
     sparkColor: '#C25648',
@@ -65,22 +65,24 @@ const CUTOUT_SPRITES: CutoutSprite[] = [
   {
     key: 'o2',
     source: require('../../assets/images/logo-o2.png'),
-    aspect: 119 / 137,
-    heightScale: 1.02,
+    aspect: 120 / 147,
+    heightScale: 1.04,
     baseTilt: 2.5,
-    sparkColor: '#D0864B',
+    sparkColor: '#A93226',
   },
   {
     key: 'w',
     source: require('../../assets/images/logo-w.png'),
-    aspect: 193 / 133,
-    heightScale: 1.02,
+    aspect: 168 / 108,
+    heightScale: 1.04,
     baseTilt: -2,
-    sparkColor: '#C25648',
+    sparkColor: '#9B276B',
   },
 ];
 
 const SPARK_GLYPHS = ['✦', '✧', '·', '✦', '✧', '·', '✦'] as const;
+
+const HOVER_PHASES = [0, 950, 320, 1380, 610, 1140, 210] as const;
 
 function MagicCutoutLetter({
   sprite,
@@ -94,21 +96,42 @@ function MagicCutoutLetter({
   burstVal: Animated.Value;
 }) {
   const [floatVal] = useState(() => new Animated.Value(0));
+  const [driftVal] = useState(() => new Animated.Value(0));
   const [twinkleVal] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
-    const startDelay = index * 240;
+    const startDelay = HOVER_PHASES[index % HOVER_PHASES.length];
+    const floatDur = 1900 + (index % 3) * 390;
+    const driftDur = 2400 + (index % 4) * 340;
+
     const floatLoop = Animated.loop(
       Animated.sequence([
         Animated.timing(floatVal, {
           toValue: 1,
-          duration: 1550 + (index % 3) * 190,
+          duration: floatDur,
           easing: Easing.inOut(Easing.sin),
           useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.timing(floatVal, {
           toValue: 0,
-          duration: 1550 + (index % 3) * 190,
+          duration: floatDur,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+      ]),
+    );
+
+    const driftLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(driftVal, {
+          toValue: 1,
+          duration: driftDur,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(driftVal, {
+          toValue: 0,
+          duration: driftDur,
           easing: Easing.inOut(Easing.sin),
           useNativeDriver: USE_NATIVE_DRIVER,
         }),
@@ -117,50 +140,56 @@ function MagicCutoutLetter({
 
     const twinkleLoop = Animated.loop(
       Animated.sequence([
-        Animated.delay(900 + index * 430),
+        Animated.delay(700 + (index % 3) * 520),
         Animated.timing(twinkleVal, {
           toValue: 1,
-          duration: 420,
+          duration: 460,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.timing(twinkleVal, {
           toValue: 0,
-          duration: 520,
+          duration: 560,
           easing: Easing.in(Easing.quad),
           useNativeDriver: USE_NATIVE_DRIVER,
         }),
-        Animated.delay(1600 + (CUTOUT_SPRITES.length - index) * 210),
+        Animated.delay(1500 + ((index + 2) % 4) * 280),
       ]),
     );
 
     const timer = setTimeout(() => {
       floatLoop.start();
+      driftLoop.start();
       twinkleLoop.start();
     }, startDelay);
 
     return () => {
       clearTimeout(timer);
       floatLoop.stop();
+      driftLoop.stop();
       twinkleLoop.stop();
     };
-  }, [floatVal, index, twinkleVal]);
+  }, [driftVal, floatVal, index, twinkleVal]);
 
   const ambientY = floatVal.interpolate({
     inputRange: [0, 1],
-    outputRange: [1.2, -2.4],
+    outputRange: [2.2, -3.2],
+  });
+  const ambientX = driftVal.interpolate({
+    inputRange: [0, 1],
+    outputRange: [index % 2 === 0 ? -1.1 : 1.1, index % 2 === 0 ? 1.1 : -1.1],
   });
   const burstY = burstVal.interpolate({
     inputRange: [0, 0.5, 1],
-    outputRange: [0, -6.5, 0],
+    outputRange: [0, -5.5, 0],
   });
-  const tileRotate = floatVal.interpolate({
+  const tileRotate = driftVal.interpolate({
     inputRange: [0, 1],
-    outputRange: [`${sprite.baseTilt - 2}deg`, `${sprite.baseTilt + 2}deg`],
+    outputRange: [`${sprite.baseTilt - 2.6}deg`, `${sprite.baseTilt + 2.6}deg`],
   });
   const burstScale = burstVal.interpolate({
     inputRange: [0, 0.45, 1],
-    outputRange: [1, 1.18, 1],
+    outputRange: [1, 1.12, 1],
   });
 
   const combinedSparkOpacity = Animated.add(
@@ -185,6 +214,7 @@ function MagicCutoutLetter({
         styles.letterWrap,
         {
           transform: [
+            { translateX: ambientX },
             { translateY: Animated.add(ambientY, burstY) },
             { rotate: tileRotate },
             { scale: burstScale },
@@ -228,20 +258,20 @@ export function Logo({ size = 26 }: LogoProps) {
     letterBursts.forEach((v) => v.setValue(0));
     catPulse.setValue(0);
 
-    const waveAnimations = letterBursts.map((val, idx) =>
+    const hoverLiftAnimations = letterBursts.map((val, idx) =>
       Animated.sequence([
-        Animated.delay(idx * 55),
+        Animated.delay(((idx * 3) % 7) * 40),
         Animated.timing(val, {
           toValue: 1,
-          duration: 560,
-          easing: Easing.inOut(Easing.cubic),
+          duration: 640,
+          easing: Easing.inOut(Easing.sin),
           useNativeDriver: USE_NATIVE_DRIVER,
         }),
       ]),
     );
 
     Animated.parallel([
-      ...waveAnimations,
+      ...hoverLiftAnimations,
       Animated.sequence([
         Animated.timing(catPulse, {
           toValue: 1,

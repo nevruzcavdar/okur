@@ -26,7 +26,7 @@ import { PAGE_MAX_WIDTH } from '@/constants/okuboxd-theme';
 import { Fonts } from '@/constants/theme';
 import { useLibrary } from '@/context/library-context';
 import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
-import { getBookDetails, searchBooks } from '@/services/book-api';
+import { getBookDetails, isUsableContentDescription, searchBooks } from '@/services/book-api';
 import { cacheBooks, getCachedBook } from '@/services/book-cache';
 import {
   hasUntranslatedSubjects,
@@ -109,7 +109,7 @@ export default function BookDetailScreen() {
 
   useEffect(() => {
     if (!id || !book || detailsDoneFor === id) return;
-    if (!book.description) {
+    if (!isUsableContentDescription(book.description)) {
       const controller = new AbortController();
 
       getBookDetails(id, controller.signal, {
@@ -550,35 +550,43 @@ export default function BookDetailScreen() {
 
   const actionPanel = (
     <View style={[styles.sideCol, isWide && styles.sideColWide]}>
-      <View style={[styles.panel, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
+      <View style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={styles.panelActions}>
-          {mainActions.map((a) => (
-            <Pressable key={a.key} onPress={a.onPress} style={styles.panelAction}>
-              <Ionicons
-                name={a.active ? a.iconActive : a.icon}
-                size={34}
-                color={a.active ? a.tint : colors.textSecondary}
-              />
-              <Text style={[styles.panelActionLabel, { color: a.active ? a.tint : colors.textSecondary }]}>
-                {a.label}
-              </Text>
-            </Pressable>
+          {mainActions.map((a, idx) => (
+            <React.Fragment key={a.key}>
+              {idx > 0 ? <View style={[styles.panelActionDivider, { backgroundColor: colors.border }]} /> : null}
+              <Pressable
+                onPress={a.onPress}
+                style={({ hovered }: any) => [
+                  styles.panelAction,
+                  hovered && { backgroundColor: colors.surfaceElevated },
+                ]}>
+                <Ionicons
+                  name={a.active ? a.iconActive : a.icon}
+                  size={21}
+                  color={a.active ? a.tint : colors.textSecondary}
+                />
+                <Text style={[styles.panelActionLabel, { color: a.active ? a.tint : colors.textSecondary }]}>
+                  {a.label}
+                </Text>
+              </Pressable>
+            </React.Fragment>
           ))}
         </View>
 
         <View style={[styles.rule, { backgroundColor: colors.border }]} />
 
         <View style={styles.rateBlock}>
-          <Text style={[styles.rateLabel, { color: colors.textSecondary }]}>
+          <Text style={[styles.rateLabel, { color: colors.textMuted }]}>
             {rating > 0 ? `Puanın · ${rating} / 5` : 'Puan ver'}
           </Text>
-          <StarRating rating={rating} onChange={(v) => setRating(book, v)} size={34} allowHalf />
+          <StarRating rating={rating} onChange={(v) => setRating(book, v)} size={23} allowHalf />
         </View>
 
         {showActivity ? (
           <>
             <View style={[styles.rule, { backgroundColor: colors.border }]} />
-            <View style={styles.activityBox}>
+            <View style={[styles.activityBox, { backgroundColor: colors.background }]}>
               <Text style={[styles.activityLine, { color: colors.text }]}>
                 Durum: {isRead ? 'Okudum' : isWant ? 'Okuyacağım' : 'Rafta değil'}
               </Text>
@@ -600,7 +608,13 @@ export default function BookDetailScreen() {
         {rows.map((r) => (
           <React.Fragment key={r.key}>
             <View style={[styles.rule, { backgroundColor: colors.border }]} />
-            <Pressable onPress={r.onPress} style={styles.panelRow}>
+            <Pressable
+              onPress={r.onPress}
+              style={({ hovered }: any) => [
+                styles.panelRow,
+                hovered && { backgroundColor: colors.surfaceElevated },
+              ]}>
+              <Ionicons name={r.icon} size={14} color={colors.accent} />
               <Text style={[styles.panelRowText, { color: colors.text }]}>{r.label}</Text>
             </Pressable>
           </React.Fragment>
@@ -674,23 +688,26 @@ export default function BookDetailScreen() {
           </View>
         )}
 
-        {similarBooks.length > 0 ? (
-          <View style={styles.similarSection}>
-            <View style={[styles.sectionHeader, { borderBottomColor: colors.border }]}>
-              <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-                Benzer Kitaplar
-              </Text>
+        {similarBooks.length > 0 ? (() => {
+          const simCols = isWide ? 6 : 3;
+          const simGap = 12;
+          const simInnerWidth = Math.min(width, PAGE_MAX_WIDTH) - 32;
+          const simCardWidth = Math.floor((simInnerWidth - simGap * (simCols - 1)) / simCols);
+          return (
+            <View style={styles.similarSection}>
+              <View style={[styles.sectionHeader, { borderBottomColor: colors.border }]}>
+                <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+                  Benzer Kitaplar
+                </Text>
+              </View>
+              <View style={styles.similarRail}>
+                {similarBooks.slice(0, 6).map((sim) => (
+                  <BookGridCard key={sim.id} book={sim} width={simCardWidth} />
+                ))}
+              </View>
             </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.similarRail}>
-              {similarBooks.map((sim) => (
-                <BookGridCard key={sim.id} book={sim} width={isWide ? 128 : 104} />
-              ))}
-            </ScrollView>
-          </View>
-        ) : null}
+          );
+        })() : null}
       </ScrollView>
 
       {/* Letterboxd-inspired Diary / Review & Quote Editor Modal */}
@@ -1033,7 +1050,12 @@ export default function BookDetailScreen() {
         <View style={styles.modalWrap}>
           <Pressable style={styles.modalBackdrop} onPress={() => setListsOpen(false)} />
           <View style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <Text style={[styles.sheetLabel, { color: colors.textMuted }]}>Listelere Ekle</Text>
+            <View style={styles.sheetTopRow}>
+              <Text style={[styles.sheetTitle, { color: colors.text }]}>Listelere Ekle</Text>
+              <Pressable onPress={() => setListsOpen(false)} hitSlop={8} accessibilityLabel="Kapat">
+                <Ionicons name="close" size={20} color={colors.textMuted} />
+              </Pressable>
+            </View>
             {(
               [
                 ['Okuduklarım', isRead, 'checkmark-circle', colors.accent, () => handleShelfPress('read')],
@@ -1044,17 +1066,28 @@ export default function BookDetailScreen() {
               <Pressable
                 key={label}
                 onPress={onPress}
-                style={[styles.listRow, { borderBottomColor: colors.border }]}>
-                <Ionicons name={icon} size={22} color={on ? tint : colors.textMuted} />
+                style={({ hovered }: any) => [
+                  styles.listRow,
+                  { borderBottomColor: colors.border },
+                  hovered && { backgroundColor: colors.surfaceElevated },
+                ]}>
+                <Ionicons name={icon} size={20} color={on ? tint : colors.textMuted} />
                 <Text style={[styles.listRowText, { color: colors.text }]}>{label}</Text>
                 <Ionicons
                   name={on ? 'checkbox' : 'square-outline'}
-                  size={22}
+                  size={20}
                   color={on ? tint : colors.textMuted}
                 />
               </Pressable>
             ))}
-            <Pressable onPress={() => setListsOpen(false)} style={[styles.saveBtn, styles.doneBtn, { backgroundColor: colors.accent }]}>
+            <Pressable
+              onPress={() => setListsOpen(false)}
+              style={({ pressed }) => [
+                styles.saveBtn,
+                styles.doneBtn,
+                { backgroundColor: colors.accent },
+                pressed && { opacity: 0.85 },
+              ]}>
               <Text style={[styles.saveBtnText, { color: colors.onAccent }]}>Tamam</Text>
             </Pressable>
           </View>
@@ -1077,6 +1110,8 @@ const styles = StyleSheet.create({
     marginTop: 28,
   },
   similarRail: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 12,
     paddingTop: 10,
   },
@@ -1114,7 +1149,7 @@ const styles = StyleSheet.create({
   },
   sourceLabel: { fontSize: 12, fontWeight: '600' },
   posterShadow: {
-    borderRadius: 7,
+    borderRadius: 0,
     borderWidth: 1,
     shadowColor: '#000',
     shadowOpacity: 0.35,
@@ -1127,7 +1162,7 @@ const styles = StyleSheet.create({
   miniStat: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   miniStatText: { fontSize: 11, fontWeight: '700' },
 
-  box: { borderWidth: 1, borderRadius: 6, overflow: 'hidden' },
+  box: { borderWidth: 1, borderRadius: 0, overflow: 'hidden' },
   boxHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1160,23 +1195,30 @@ const styles = StyleSheet.create({
   moreText: { fontSize: 13, fontWeight: '700' },
   loader: { alignSelf: 'flex-start', marginVertical: 8 },
   subjectsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
-  subjectChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 4, borderWidth: 1 },
+  subjectChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 0, borderWidth: 1 },
   subjectText: { fontSize: 12, fontWeight: '600' },
 
-  sideCol: { gap: 12 },
-  sideColWide: { width: 280 },
-  panel: { borderWidth: 1, borderRadius: 6, overflow: 'hidden' },
-  panelActions: { flexDirection: 'row', paddingVertical: 14, paddingHorizontal: 6 },
-  panelAction: { flex: 1, alignItems: 'center', gap: 6 },
-  panelActionLabel: { fontSize: 12, fontWeight: '600', textAlign: 'center' },
+  sideCol: { gap: 10 },
+  sideColWide: { width: 236 },
+  panel: { borderWidth: 1, borderRadius: 0, overflow: 'hidden' },
+  panelActions: { flexDirection: 'row', alignItems: 'stretch' },
+  panelAction: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 10, paddingHorizontal: 4 },
+  panelActionDivider: { width: StyleSheet.hairlineWidth },
+  panelActionLabel: { fontSize: 11, fontWeight: '600', textAlign: 'center' },
   rule: { height: StyleSheet.hairlineWidth },
-  rateBlock: { alignItems: 'center', gap: 8, paddingVertical: 12 },
-  rateLabel: { fontSize: 12, fontWeight: '600' },
-  panelRow: { alignItems: 'center', paddingVertical: 14 },
-  panelRowText: { fontSize: 14, fontWeight: '500' },
-  activityBox: { padding: 14, gap: 4 },
-  activityLine: { fontSize: 13, fontWeight: '500' },
-  activityDate: { fontSize: 12, marginTop: 4 },
+  rateBlock: { alignItems: 'center', gap: 5, paddingVertical: 9 },
+  rateLabel: { fontSize: 11, fontWeight: '600', letterSpacing: 0.2 },
+  panelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+  },
+  panelRowText: { fontSize: 12.5, fontWeight: '500' },
+  activityBox: { paddingHorizontal: 12, paddingVertical: 10, gap: 3 },
+  activityLine: { fontSize: 12, fontWeight: '500' },
+  activityDate: { fontSize: 11, marginTop: 2 },
 
   sectionHeader: {
     flexDirection: 'row',
@@ -1205,18 +1247,27 @@ const styles = StyleSheet.create({
   reviewDate: { fontSize: 12 },
   emptyReview: { gap: 6, paddingVertical: 4 },
 
-  modalWrap: { flex: 1, justifyContent: 'flex-end' },
+  modalWrap: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 16 },
   modalBackdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.55)' },
   sheet: {
-    padding: 16,
-    gap: 14,
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
+    padding: 18,
+    gap: 10,
+    borderRadius: 0,
     borderWidth: 1,
-    borderBottomWidth: 0,
     width: '100%',
-    maxWidth: 560,
+    maxWidth: 400,
     alignSelf: 'center',
+    shadowColor: '#1B1410',
+    shadowOpacity: 0.2,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 8,
+  },
+  sheetTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
   },
   sheetHeader: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   sheetTitleWrap: { flex: 1, gap: 2 },
@@ -1226,7 +1277,7 @@ const styles = StyleSheet.create({
   sheetHeart: { padding: 4 },
   reviewInput: {
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: 0,
     padding: 12,
     minHeight: 120,
     maxHeight: 220,
@@ -1236,7 +1287,7 @@ const styles = StyleSheet.create({
   sheetActions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 8 },
   cancelBtn: { paddingHorizontal: 14, paddingVertical: 10 },
   cancelText: { fontSize: 14, fontWeight: '700' },
-  saveBtn: { paddingHorizontal: 22, paddingVertical: 11, borderRadius: 9 },
+  saveBtn: { paddingHorizontal: 22, paddingVertical: 11, borderRadius: 0 },
   saveBtnText: { fontSize: 14, fontWeight: '800', textAlign: 'center' },
   doneBtn: { marginTop: 4 },
   listRow: {
@@ -1252,14 +1303,14 @@ const styles = StyleSheet.create({
   rereadBadge: {
     paddingHorizontal: 7,
     paddingVertical: 2,
-    borderRadius: 4,
+    borderRadius: 0,
   },
   rereadBadgeText: { fontSize: 10.5, fontWeight: '700' },
   savedQuotesList: { gap: 8, marginTop: 4 },
   savedQuoteCard: {
     borderWidth: 1,
     borderLeftWidth: 3,
-    borderRadius: 6,
+    borderRadius: 0,
     paddingHorizontal: 12,
     paddingVertical: 9,
     gap: 4,
@@ -1270,7 +1321,7 @@ const styles = StyleSheet.create({
   savedTagChip: {
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 4,
+    borderRadius: 0,
     borderWidth: 1,
   },
   savedTagText: { fontSize: 11.5, fontWeight: '600' },
@@ -1286,7 +1337,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 680,
     maxHeight: '90%',
-    borderRadius: 10,
+    borderRadius: 0,
     borderWidth: 1,
     overflow: 'hidden',
     shadowColor: '#1B1716',
@@ -1323,7 +1374,7 @@ const styles = StyleSheet.create({
   checkLabel: { fontSize: 13, fontWeight: '600' },
   dateChipInput: {
     borderWidth: 1,
-    borderRadius: 5,
+    borderRadius: 0,
     paddingHorizontal: 9,
     paddingVertical: 4,
     fontSize: 12.5,
@@ -1332,7 +1383,7 @@ const styles = StyleSheet.create({
   },
   diaryReviewInput: {
     borderWidth: 1,
-    borderRadius: 6,
+    borderRadius: 0,
     padding: 12,
     minHeight: 118,
     fontSize: 14,
@@ -1351,13 +1402,13 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 999,
+    borderRadius: 0,
     borderWidth: 1,
   },
   addQuotePillText: { fontSize: 12, fontWeight: '700' },
   quoteComposerBox: {
     borderWidth: 1,
-    borderRadius: 6,
+    borderRadius: 0,
     padding: 10,
     gap: 8,
   },
@@ -1374,7 +1425,7 @@ const styles = StyleSheet.create({
   },
   quotePageInput: {
     borderWidth: 1,
-    borderRadius: 5,
+    borderRadius: 0,
     paddingHorizontal: 10,
     paddingVertical: 5,
     fontSize: 12.5,
@@ -1383,7 +1434,7 @@ const styles = StyleSheet.create({
   quoteAddBtn: {
     paddingHorizontal: 14,
     paddingVertical: 6,
-    borderRadius: 5,
+    borderRadius: 0,
   },
   quoteAddBtnText: { fontSize: 12.5, fontWeight: '800' },
   draftQuoteRow: {
@@ -1392,7 +1443,7 @@ const styles = StyleSheet.create({
     gap: 10,
     borderWidth: 1,
     borderLeftWidth: 3,
-    borderRadius: 6,
+    borderRadius: 0,
     paddingHorizontal: 10,
     paddingVertical: 8,
   },
@@ -1413,7 +1464,7 @@ const styles = StyleSheet.create({
   labelHint: { fontSize: 11 },
   tagsInput: {
     borderWidth: 1,
-    borderRadius: 5,
+    borderRadius: 0,
     paddingHorizontal: 10,
     paddingVertical: 7,
     fontSize: 13,
@@ -1430,14 +1481,14 @@ const styles = StyleSheet.create({
   diaryDeleteBtn: {
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderRadius: 6,
+    borderRadius: 0,
     borderWidth: 1,
   },
   diaryDeleteText: { fontSize: 13, fontWeight: '700' },
   diarySaveBtn: {
     paddingHorizontal: 20,
     paddingVertical: 8,
-    borderRadius: 6,
+    borderRadius: 0,
   },
   diarySaveText: { fontSize: 13, fontWeight: '800' },
 });

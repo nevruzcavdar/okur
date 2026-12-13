@@ -34,9 +34,10 @@ import { Book } from '@/types/book';
 import { formatBookTitle } from '@/utils/format-title';
 
 const QUICK_PROMPTS = [
-  'Bana büyülü bir kitap seç',
+  'Bugün ne okumalıyım?',
+  'Türk edebiyatından bir klasik öner',
+  'Ruh halime göre kitap öner',
   'Okuduğum kitap için blog fikri ver',
-  'Ruh halime göre sohbet edelim',
 ];
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
@@ -284,7 +285,11 @@ export function AiAssistantWidget() {
   });
   const bobY = fabBob.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, -5],
+    outputRange: [0, -6],
+  });
+  const bobRotate = fabBob.interpolate({
+    inputRange: [0, 0.5, 1],
+    outputRange: ['-2.5deg', '2.5deg', '-2.5deg'],
   });
 
   return (
@@ -331,7 +336,7 @@ export function AiAssistantWidget() {
                 </View>
                 <View style={styles.headerText}>
                   <View style={styles.headerTitleRow}>
-                    <Text style={styles.headerTitle}>Whimsi</Text>
+                    <Text style={styles.headerTitle}>Meyav</Text>
                     <Text style={styles.headerSpark}>✦</Text>
                   </View>
                 </View>
@@ -371,7 +376,7 @@ export function AiAssistantWidget() {
                     </Text>
                     <Text style={styles.keyDrawerSub}>
                       aistudio.google.com/apikey adresinden ücretsiz Gemini anahtarı alıp buraya
-                      yapıştırırsan Whimsi her konuda gerçek LLM olarak yanıt verir.
+                      yapıştırırsan Meyav her konuda gerçek LLM olarak yanıt verir.
                     </Text>
                   </View>
                   <View style={styles.keyDrawerRow}>
@@ -477,7 +482,7 @@ export function AiAssistantWidget() {
                 {isThinking ? (
                   <View style={styles.thinkingRow}>
                     <ActivityIndicator size="small" color="#E5C07B" />
-                    <Text style={styles.thinkingText}>Tozlu parşömenleri karıştırıyorum…</Text>
+                    <Text style={styles.thinkingText}>Raflara göz gezdiriyorum…</Text>
                   </View>
                 ) : null}
 
@@ -505,7 +510,7 @@ export function AiAssistantWidget() {
                   value={input}
                   onChangeText={setInput}
                   onSubmitEditing={() => void handleSend()}
-                  placeholder="Whimsi’ye herhangi bir şey sor ya da sohbet et…"
+                  placeholder="Meyav’a herhangi bir şey sor ya da sohbet et…"
                   placeholderTextColor="#9A9080"
                   returnKeyType="send"
                   style={styles.input}
@@ -532,30 +537,23 @@ export function AiAssistantWidget() {
           </KeyboardAvoidingView>
         ) : null}
 
-        {/* Floating bottom-right fluttering elf launcher */}
-        <Animated.View style={{ transform: [{ translateY: bobY }, { scale: fabScale }] }}>
+        {/* Floating bottom-right animated Okumeow cat launcher (no extra frame) */}
+        <Animated.View style={{ transform: [{ translateY: bobY }, { rotate: bobRotate }, { scale: fabScale }] }}>
           <Pressable
             onPress={toggleOpen}
             onHoverIn={() => animateFab(1.08)}
             onHoverOut={() => animateFab(1)}
             onPressIn={() => animateFab(0.94)}
             onPressOut={() => animateFab(1)}
-            accessibilityLabel={isOpen ? 'Perili sohbeti kapat' : 'Whimsi ile konuş'}
+            accessibilityLabel={isOpen ? 'Sohbeti kapat' : 'Meyav ile konuş'}
             style={styles.fabWrap}>
             {isOpen ? (
               <View style={[styles.closeFab, { backgroundColor: colors.accent }]}>
                 <Ionicons name="close" size={24} color={colors.onAccent} />
               </View>
             ) : (
-              <View
-                style={[
-                  styles.elfLauncher,
-                  {
-                    backgroundColor: colors.surface,
-                    borderColor: colors.border,
-                  },
-                ]}>
-                <OkumeowCatSprite size={46} />
+              <View style={styles.elfLauncher}>
+                <OkumeowCatSprite size={62} />
                 <Text style={styles.fabGlowStar}>✦</Text>
               </View>
             )}
@@ -592,24 +590,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   elfLauncher: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    borderWidth: 1.5,
+    width: 66,
+    height: 66,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#1E140E',
-    shadowOpacity: 0.22,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
+    backgroundColor: 'transparent',
+    filter: 'drop-shadow(0px 5px 8px rgba(32, 20, 14, 0.24))',
   },
   fabGlowStar: {
     position: 'absolute',
-    top: 3,
-    right: 5,
-    fontSize: 11,
-    color: '#B98229',
+    top: 1,
+    right: 3,
+    fontSize: 12,
+    color: '#D49B2A',
   },
   closeFab: {
     width: 50,
@@ -627,7 +620,7 @@ const styles = StyleSheet.create({
   },
 
   panel: {
-    borderRadius: 18,
+    borderRadius: 0,
     borderWidth: 1.5,
     borderColor: 'rgba(201, 168, 106, 0.55)',
     overflow: 'hidden',
@@ -774,7 +767,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     padding: 7,
-    borderRadius: 10,
+    borderRadius: 0,
     borderWidth: 1,
     borderColor: 'rgba(201, 168, 106, 0.35)',
     backgroundColor: 'rgba(247, 243, 234, 0.09)',

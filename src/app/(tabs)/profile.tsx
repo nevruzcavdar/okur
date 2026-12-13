@@ -1,11 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -19,6 +17,8 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { CatAvatarModal } from '@/components/cat-avatar-modal';
 
 import {
   Avatar,
@@ -56,27 +56,7 @@ export default function ProfileScreen() {
   const isWide = width >= WIDE_BREAKPOINT;
   const { configured, userId, profile, signIn, signUp, signOut } = useAuth();
   const { logs, blogPosts, profileName, profileSettings, updateProfileSettings } = useLibrary();
-
-  const handlePickAvatar = async () => {
-    if (Platform.OS !== 'web') {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) {
-        Alert.alert('İzin Gerekli', 'Fotoğraf seçmek için galeri erişim izni vermelisin.');
-        return;
-      }
-    }
-
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.7,
-    });
-
-    if (!result.canceled && result.assets[0]?.uri) {
-      updateProfileSettings({ avatarUri: result.assets[0].uri });
-    }
-  };
+  const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
 
   const [friendships, setFriendships] = useState<FriendEntry[]>([]);
   const [friendActivity, setFriendActivity] = useState<FriendActivity[]>([]);
@@ -447,8 +427,8 @@ export default function ProfileScreen() {
         <View style={[styles.headerRow, isWide && styles.headerRowWide]}>
           <View style={styles.headerIdentity}>
             <Pressable
-              onPress={() => void handlePickAvatar()}
-              accessibilityLabel="Profil fotoğrafı ekle veya değiştir"
+              onPress={() => setAvatarPickerOpen(true)}
+              accessibilityLabel="Kedi avatarı seç"
               style={({ pressed }) => [styles.avatarPressWrap, pressed && { opacity: 0.85 }]}>
               <Avatar
                 name={displayName}
@@ -766,6 +746,13 @@ export default function ProfileScreen() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+      <CatAvatarModal
+        visible={avatarPickerOpen}
+        selectedUri={profileSettings.avatarUri}
+        onSelect={(avatarId) => updateProfileSettings({ avatarUri: avatarId })}
+        onClear={() => updateProfileSettings({ avatarUri: undefined })}
+        onClose={() => setAvatarPickerOpen(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -820,7 +807,7 @@ const styles = StyleSheet.create({
   editBtn: {
     paddingHorizontal: 11,
     paddingVertical: 6,
-    borderRadius: 4,
+    borderRadius: 0,
     borderWidth: 1,
   },
   editBtnText: { fontSize: 10.5, fontWeight: '800', letterSpacing: 0.7 },
@@ -844,7 +831,7 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 4,
+    borderRadius: 0,
     borderWidth: 1,
   },
   pillBtnText: { fontSize: 12, fontWeight: '700' },
@@ -852,7 +839,7 @@ const styles = StyleSheet.create({
   socialCard: {
     marginTop: 20,
     padding: 14,
-    borderRadius: 6,
+    borderRadius: 0,
     borderWidth: 1,
     gap: 8,
   },
@@ -860,9 +847,9 @@ const styles = StyleSheet.create({
   socialTitle: { fontSize: 14, fontWeight: '800' },
   socialDesc: { fontSize: 12.5, lineHeight: 18 },
   authBtnRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
-  primaryBtn: { flex: 1, paddingVertical: 9, borderRadius: 5, alignItems: 'center' },
+  primaryBtn: { flex: 1, paddingVertical: 9, borderRadius: 0, alignItems: 'center' },
   primaryBtnText: { fontSize: 12.5, fontWeight: '800' },
-  secondaryBtn: { flex: 1, paddingVertical: 9, borderRadius: 5, borderWidth: 1, alignItems: 'center' },
+  secondaryBtn: { flex: 1, paddingVertical: 9, borderRadius: 0, borderWidth: 1, alignItems: 'center' },
   secondaryBtnText: { fontSize: 12.5, fontWeight: '700' },
 
   requestRow: {
@@ -872,7 +859,7 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 8,
     padding: 8,
-    borderRadius: 6,
+    borderRadius: 0,
     borderWidth: 1,
   },
   requestIdentity: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -880,8 +867,8 @@ const styles = StyleSheet.create({
   requestName: { fontSize: 13, fontWeight: '700' },
   requestUser: { fontSize: 11.5 },
   requestBtns: { flexDirection: 'row', gap: 5 },
-  reqAcceptBtn: { padding: 6, borderRadius: 5 },
-  reqDeclineBtn: { padding: 6, borderRadius: 5, borderWidth: 1 },
+  reqAcceptBtn: { padding: 6, borderRadius: 0 },
+  reqDeclineBtn: { padding: 6, borderRadius: 0, borderWidth: 1 },
 
   friendsGrid: { gap: 8 },
   friendChip: {
@@ -889,7 +876,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     padding: 8,
-    borderRadius: 6,
+    borderRadius: 0,
     borderWidth: 1,
   },
   friendChipText: { flex: 1, gap: 1 },
@@ -907,7 +894,7 @@ const styles = StyleSheet.create({
   activityActor: { fontSize: 12 },
   activityBook: { fontSize: 15, fontWeight: '800' },
   activityMeta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  statusTag: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 5 },
+  statusTag: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 0 },
   statusTagText: { fontSize: 11, fontWeight: '700' },
   activityReview: { fontSize: 13, lineHeight: 18 },
 
@@ -918,7 +905,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     paddingVertical: 12,
-    borderRadius: 6,
+    borderRadius: 0,
     borderWidth: 1,
   },
   resetText: { fontSize: 13, fontWeight: '700' },
@@ -948,7 +935,7 @@ const styles = StyleSheet.create({
   sheetLabel: { fontSize: 13, fontWeight: '800', letterSpacing: 0.2 },
   input: {
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: 0,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
@@ -956,7 +943,7 @@ const styles = StyleSheet.create({
   sheetActions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 8, marginTop: 4 },
   cancelBtn: { paddingHorizontal: 14, paddingVertical: 10 },
   cancelText: { fontSize: 14, fontWeight: '700' },
-  saveBtn: { paddingHorizontal: 20, paddingVertical: 10, borderRadius: 9 },
+  saveBtn: { paddingHorizontal: 20, paddingVertical: 10, borderRadius: 0 },
   saveBtnText: { fontSize: 14, fontWeight: '800' },
 
   authTabs: { flexDirection: 'row', gap: 20, marginBottom: 4 },
@@ -975,8 +962,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  addFriendBtn: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 6 },
+  addFriendBtn: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 0 },
   addFriendText: { fontSize: 12, fontWeight: '800' },
-  badgeChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 },
+  badgeChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 0 },
   badgeChipText: { fontSize: 12, fontWeight: '700' },
 });

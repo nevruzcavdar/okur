@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 420,
-    borderRadius: 14,
+    borderRadius: 0,
     borderWidth: 1,
     padding: 24,
     gap: 14,
@@ -319,7 +319,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 8,
     padding: 10,
-    borderRadius: 8,
+    borderRadius: 0,
     borderWidth: 1,
   },
   noticeText: {
@@ -351,7 +351,7 @@ const styles = StyleSheet.create({
   },
   input: {
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: 0,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
@@ -366,7 +366,7 @@ const styles = StyleSheet.create({
   },
   submitBtn: {
     paddingVertical: 12,
-    borderRadius: 9,
+    borderRadius: 0,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 4,
