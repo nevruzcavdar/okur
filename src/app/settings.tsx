@@ -28,6 +28,7 @@ import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
 import { supabase } from '@/lib/supabase';
 import { searchBooks } from '@/services/book-api';
 import { cacheBooks } from '@/services/book-cache';
+import { deleteMyAccount } from '@/services/social';
 import { Book } from '@/types/book';
 import { formatBookTitle } from '@/utils/format-title';
 
@@ -253,6 +254,49 @@ function AccountSettingsContent() {
     } finally {
       setIsUpdatingPassword(false);
     }
+  };
+
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+
+  const handleDeleteAccount = () => {
+    const runDelete = async () => {
+      setIsDeletingAccount(true);
+      try {
+        await deleteMyAccount();
+        await resetLibrary();
+        await signOut();
+        router.replace('/(tabs)');
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Hesap silinemedi.';
+        if (Platform.OS === 'web') {
+          window.alert(msg);
+        } else {
+          Alert.alert('Hata', msg);
+        }
+      } finally {
+        setIsDeletingAccount(false);
+      }
+    };
+
+    if (Platform.OS === 'web') {
+      if (
+        window.confirm(
+          'Hesabın, profilin, tüm kitap kayıtların ve blog yazıların kalıcı olarak silinecek. Emin misin?'
+        )
+      ) {
+        void runDelete();
+      }
+      return;
+    }
+
+    Alert.alert(
+      'Hesabımı Kalıcı Olarak Sil',
+      'Hesabın, profilin, tüm kitap kayıtların ve blog yazıların kalıcı olarak silinecek. Bu işlem geri alınamaz.',
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        { text: 'Kalıcı Olarak Sil', style: 'destructive', onPress: () => void runDelete() },
+      ]
+    );
   };
 
   const handleReset = () => {
@@ -697,6 +741,24 @@ function AccountSettingsContent() {
               ) : null}
 
               <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <Text style={[styles.cardTitle, { color: colors.text }]}>Gizlilik ve Yasal</Text>
+                <Text style={[styles.cardDesc, { color: colors.textSecondary }]}>
+                  Verilerinin nasıl saklandığını ve haklarını Gizlilik Politikası sayfasında inceleyebilirsin.
+                </Text>
+                <Pressable
+                  onPress={() => router.push('/privacy')}
+                  style={[
+                    styles.secondaryBtn,
+                    styles.selfStartBtn,
+                    { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+                  ]}>
+                  <Text style={[styles.secondaryBtnText, { color: colors.text }]}>
+                    Gizlilik Politikasını Görüntüle
+                  </Text>
+                </Pressable>
+              </View>
+
+              <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                 <Text style={[styles.cardTitle, { color: colors.text }]}>Veri Yönetimi</Text>
                 <Text style={[styles.cardDesc, { color: colors.textSecondary }]}>
                   {stats.totalRead} Okudum · {stats.totalWantToRead} Okuyacağım · {stats.totalReviews}{' '}
@@ -710,6 +772,21 @@ function AccountSettingsContent() {
                     Tüm Yerel Verileri Sıfırla
                   </Text>
                 </Pressable>
+                {supabase && userId ? (
+                  <Pressable
+                    onPress={handleDeleteAccount}
+                    disabled={isDeletingAccount}
+                    style={[
+                      styles.dangerBtn,
+                      styles.selfStartBtn,
+                      { borderColor: colors.danger, opacity: isDeletingAccount ? 0.6 : 1 },
+                    ]}>
+                    <Ionicons name="person-remove-outline" size={16} color={colors.danger} />
+                    <Text style={[styles.dangerBtnText, { color: colors.danger }]}>
+                      {isDeletingAccount ? 'Hesap Siliniyor…' : 'Hesabımı Kalıcı Olarak Sil'}
+                    </Text>
+                  </Pressable>
+                ) : null}
               </View>
             </View>
           )}

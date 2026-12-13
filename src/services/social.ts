@@ -102,6 +102,11 @@ export async function isUsernameAvailable(name: string): Promise<boolean> {
   return Boolean(data);
 }
 
+export async function deleteMyAccount(): Promise<void> {
+  const { error } = await db().rpc('delete_my_account');
+  if (error) throw error;
+}
+
 export async function searchProfiles(query: string, myId: string): Promise<SocialProfile[]> {
   const q = query.trim().replace(/[%,()]/g, '');
   if (q.length < 2) return [];

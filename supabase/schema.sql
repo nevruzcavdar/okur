@@ -262,6 +262,21 @@ returns boolean language sql stable security definer set search_path = public as
 $$;
 grant execute on function public.username_available(text) to anon, authenticated;
 
+-- Allows an authenticated user to permanently delete their own account (required by App Store & Play Store).
+create or replace function public.delete_my_account()
+returns void language plpgsql security definer set search_path = public, auth as $$
+declare
+  uid uuid := (select auth.uid());
+begin
+  if uid is null then
+    raise exception 'Not authenticated';
+  end if;
+  delete from auth.users where id = uid;
+end;
+$$;
+revoke all on function public.delete_my_account() from public;
+grant execute on function public.delete_my_account() to authenticated;
+
 -- ---------- 8. Avatars Storage Bucket & Policies ----------
 insert into storage.buckets (id, name, public)
 values ('avatars', 'avatars', true)

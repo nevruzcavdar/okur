@@ -13,7 +13,8 @@
       "supportsTablet": true,
       "icon": "./assets/expo.icon",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryUsageDescription": "Profil fotoğrafı seçebilmen için fotoğraf arşivine erişim izni gerekir."
       }
     },
     "android": {
@@ -41,7 +42,13 @@
           "imageWidth": 76
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Profil fotoğrafı seçebilmen için fotoğraf arşivine erişim izni gerekir."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
