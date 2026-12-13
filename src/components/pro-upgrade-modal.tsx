@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { useState } from 'react';
+import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useLibrary } from '@/context/library-context';
@@ -18,7 +18,7 @@ interface ProUpgradeModalProps {
 const PRO_PERKS = [
   {
     icon: 'create-outline' as const,
-    title: 'Sınırsız Blog Yazısı Yayınlama',
+    title: 'Okuma Blogu Yayınlama',
     desc: 'Okuduğun kitaplar üzerine uzun inceleme, deneme ve spoiler korumalı yazılar paylaş.',
   },
   {
@@ -28,7 +28,7 @@ const PRO_PERKS = [
   },
   {
     icon: 'sparkles-outline' as const,
-    title: 'Reklamsız ve Öncelikli Deneyim',
+    title: 'Öncelikli Erken Erişim Deneyimi',
     desc: 'Sade, dikkat dağıtmayan okuma ortamı ve profilinde özel Pro rozeti.',
   },
 ];
@@ -36,7 +36,6 @@ const PRO_PERKS = [
 export function ProUpgradeModal({ visible, onClose, onUpgraded }: ProUpgradeModalProps) {
   const colors = useOkuboxdTheme();
   const { isPro, setProStatus } = useLibrary();
-  const [plan, setPlan] = useState<'yearly' | 'monthly'>('yearly');
 
   const handleActivate = () => {
     setProStatus(true);
@@ -44,7 +43,7 @@ export function ProUpgradeModal({ visible, onClose, onUpgraded }: ProUpgradeModa
     onUpgraded?.();
   };
 
-  const handleCancelPro = () => {
+  const handleDeactivate = () => {
     setProStatus(false);
     onClose();
   };
@@ -74,14 +73,14 @@ export function ProUpgradeModal({ visible, onClose, onUpgraded }: ProUpgradeModa
             </Pressable>
             <View style={styles.bannerContent}>
               <View style={[styles.proPill, { backgroundColor: colors.star }]}>
-                <Text style={styles.proPillText}>OKUMEOW PRO</Text>
+                <Text style={styles.proPillText}>OKUMEOW PRO · ERKEN ERİŞİM</Text>
               </View>
               <Text style={styles.bannerTitle}>
-                {isPro ? 'Okumeow Pro Üyeliğin Aktif ✦' : 'Okuma Blogunu Özgürce Yaz'}
+                {isPro ? 'Okumeow Pro Erken Erişim Aktif ✦' : 'Okuma Blogunu Özgürce Yaz'}
               </Text>
               <Text style={styles.bannerSub}>
-                Kitap loglamak ve alıntı eklemek her zaman ücretsizdir. Blog yazıları Pro üyelere
-                özeldir.
+                Kitap loglamak ve alıntı eklemek her zaman ücretsizdir. Pro özellikleri erken erişim
+                döneminde ücretsiz olarak açabilirsin.
               </Text>
             </View>
           </View>
@@ -97,8 +96,8 @@ export function ProUpgradeModal({ visible, onClose, onUpgraded }: ProUpgradeModa
               ]}>
               <Ionicons name="checkmark-circle" size={16} color={colors.want} />
               <Text style={[styles.freeNoteText, { color: colors.textSecondary }]}>
-                <Text style={{ fontWeight: '800', color: colors.text }}>Ücretsiz:</Text> Kitap
-                loglama, puanlama, alıntı ekleme ve okuma listeleri herkese açık.
+                <Text style={{ fontWeight: '800', color: colors.text }}>Her Zaman Ücretsiz:</Text>{' '}
+                Kitap loglama, puanlama, alıntı ekleme ve okuma listeleri herkese açık.
               </Text>
             </View>
 
@@ -122,73 +121,29 @@ export function ProUpgradeModal({ visible, onClose, onUpgraded }: ProUpgradeModa
             {isPro ? (
               <View style={styles.activeFooter}>
                 <Text style={[styles.activeInfo, { color: colors.want }]}>
-                  ✦ Tüm Pro özellikleri ve Blog yazma yetkin şu an açık.
+                  ✦ Erken Erişim Pro özelliklerin ve Blog yazma yetkin şu an açık.
                 </Text>
                 <Pressable
-                  onPress={handleCancelPro}
+                  onPress={handleDeactivate}
                   style={[styles.cancelBtn, { borderColor: colors.border }]}>
                   <Text style={[styles.cancelBtnText, { color: colors.textMuted }]}>
-                    Ücretsiz Plana Dön
+                    Standart Moda Dön
                   </Text>
                 </Pressable>
               </View>
             ) : (
-              <>
-                {/* Plan selector */}
-                <View style={styles.plansRow}>
-                  <Pressable
-                    onPress={() => setPlan('yearly')}
-                    style={[
-                      styles.planBox,
-                      {
-                        backgroundColor: colors.background,
-                        borderColor: plan === 'yearly' ? colors.accent : colors.border,
-                        borderWidth: plan === 'yearly' ? 2 : 1,
-                      },
-                    ]}>
-                    <View style={styles.planTopRow}>
-                      <Text style={[styles.planLabel, { color: colors.text }]}>Yıllık</Text>
-                      <View style={[styles.saveBadge, { backgroundColor: colors.star }]}>
-                        <Text style={styles.saveBadgeText}>%33 İndirim</Text>
-                      </View>
-                    </View>
-                    <Text style={[styles.planPrice, { color: colors.text }]}>₺399</Text>
-                    <Text style={[styles.planSub, { color: colors.textMuted }]}>
-                      Aylık ₺33,25
-                    </Text>
-                  </Pressable>
-
-                  <Pressable
-                    onPress={() => setPlan('monthly')}
-                    style={[
-                      styles.planBox,
-                      {
-                        backgroundColor: colors.background,
-                        borderColor: plan === 'monthly' ? colors.accent : colors.border,
-                        borderWidth: plan === 'monthly' ? 2 : 1,
-                      },
-                    ]}>
-                    <Text style={[styles.planLabel, { color: colors.text }]}>Aylık</Text>
-                    <Text style={[styles.planPrice, { color: colors.text }]}>₺49,90</Text>
-                    <Text style={[styles.planSub, { color: colors.textMuted }]}>
-                      İstediğin zaman iptal
-                    </Text>
-                  </Pressable>
-                </View>
-
-                <Pressable
-                  onPress={handleActivate}
-                  style={({ pressed }) => [
-                    styles.upgradeBtn,
-                    { backgroundColor: colors.accent },
-                    pressed && { opacity: 0.85 },
-                  ]}>
-                  <Ionicons name="sparkles" size={16} color={colors.onAccent} />
-                  <Text style={[styles.upgradeBtnText, { color: colors.onAccent }]}>
-                    Okumeow Pro’ya Yükselt ({plan === 'yearly' ? '₺399/yıl' : '₺49,90/ay'})
-                  </Text>
-                </Pressable>
-              </>
+              <Pressable
+                onPress={handleActivate}
+                style={({ pressed }) => [
+                  styles.upgradeBtn,
+                  { backgroundColor: colors.accent },
+                  pressed && { opacity: 0.85 },
+                ]}>
+                <Ionicons name="sparkles" size={16} color={colors.onAccent} />
+                <Text style={[styles.upgradeBtnText, { color: colors.onAccent }]}>
+                  Erken Erişimi Ücretsiz Aktifleştir
+                </Text>
+              </Pressable>
             )}
           </ScrollView>
         </View>
@@ -307,45 +262,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
   },
-  plansRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 2,
-  },
-  planBox: {
-    flex: 1,
-    padding: 12,
-    borderRadius: 10,
-    gap: 3,
-  },
-  planTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 4,
-  },
-  planLabel: {
-    fontSize: 12.5,
-    fontWeight: '800',
-  },
-  saveBadge: {
-    paddingHorizontal: 5,
-    paddingVertical: 1.5,
-    borderRadius: 3,
-  },
-  saveBadgeText: {
-    color: '#1C1410',
-    fontSize: 9.5,
-    fontWeight: '900',
-  },
-  planPrice: {
-    fontSize: 19,
-    fontWeight: '900',
-    marginTop: 2,
-  },
-  planSub: {
-    fontSize: 11,
-  },
   upgradeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -353,7 +269,7 @@ const styles = StyleSheet.create({
     gap: 7,
     paddingVertical: 13,
     borderRadius: 10,
-    marginTop: 2,
+    marginTop: 4,
   },
   upgradeBtnText: {
     fontSize: 13.5,

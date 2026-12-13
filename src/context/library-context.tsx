@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 
 import { useAuth } from '@/context/auth-context';
 import { cacheBooks } from '@/services/book-cache';
-import { deleteLog, pullLogs, pushLog } from '@/services/social';
+import { deleteLog, pullLogs, pushLog, updateMyProfile } from '@/services/social';
 import {
   clearAllStorage,
   loadBlogPosts,
@@ -522,6 +522,9 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   const setProStatus = useCallback((next: boolean) => {
     setIsPro(next);
     void saveProStatus(next);
+    if (userIdRef.current) {
+      void updateMyProfile(userIdRef.current, { is_pro: next }).catch(() => undefined);
+    }
   }, []);
 
   const value = useMemo<LibraryContextValue>(
