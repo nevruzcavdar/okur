@@ -1,10 +1,16 @@
+import {
+  buildSearchIndex,
+  diversify,
+  searchIndexedWorks,
+  Work,
+  workKey,
+} from '@/services/kitap-kesfet';
 import { mapKnownSubjectsSync, translateSubjectsToTurkish } from '@/services/subjects-tr';
 import { Book } from '@/types/book';
 import { formatBookTitle } from '@/utils/format-title';
 
 const OPEN_LIBRARY_BASE = 'https://openlibrary.org';
 const COVERS_BASE = 'https://covers.openlibrary.org/b/id';
-const ARCHIVE_BASE = 'https://archive.org';
 
 const EDITION_FIELDS =
   'editions,editions.key,editions.title,editions.cover_i,editions.language,editions.publish_year,editions.publisher';
@@ -161,7 +167,7 @@ interface OpenLibrarySearchDoc {
 
 export function getCoverUrl(coverId?: number, size: 'M' | 'L' = 'L'): string | undefined {
   if (!coverId) return undefined;
-  return `${COVERS_BASE}/${coverId}-${size}.jpg`;
+  return `${COVERS_BASE}/${coverId}-${size}.jpg?default=false`;
 }
 
 function normalizeWorkId(key?: string): string {
@@ -327,14 +333,78 @@ function isDisplayable(book: Book): boolean {
   return LATIN_TEXT.test(book.title) && LATIN_TEXT.test(book.authors[0] ?? '');
 }
 
-/** Keep only books with a real cover and a readable Turkish title, de-duplicated by title. */
+function toKesfetWorks(books: Book[]): { works: Work[]; byId: Map<string, Book> } {
+  const byId = new Map<string, Book>();
+  const works: Work[] = books.map((b) => {
+    byId.set(b.id, b);
+    return {
+      id: b.id,
+      title: b.title,
+      authors: b.authors,
+      firstPublishDate: b.publishYear ? String(b.publishYear) : undefined,
+      subjects: b.subjects ?? [],
+      language: b.language,
+      description: b.description,
+      ratingSum: 0,
+      ratingCount: 0,
+      logCount: b.coverId ? 10 : 1,
+      editions: [
+        {
+          id: b.editionKey ?? b.id,
+          title: b.title,
+          publisher: b.publisher,
+          publishDate: b.publishYear ? String(b.publishYear) : undefined,
+          language: b.language,
+          pageCount: b.pageCount,
+          coverUrl: b.coverUrl,
+        },
+      ],
+    };
+  });
+  return { works, byId };
+}
+
+const JUNK_TITLE_PATTERN =
+  /\b(summary|summaries|study guide|workbook|analysis of|conversation starters|cliff ?notes|sparknotes|trivia|journal|notebook|planner|coloring|colouring|box ?set|collection set|omnibus|boxed|lined|diary|quiz|unofficial|companion to|key takeaways|soru bankası|çalışma kitabı|boyama kitabı|planlayıcı|ajanda)\b/i;
+
+const JUNK_PUBLISHER_PATTERN =
+  /(independently published|createspace|lulu|blurb|kindle direct|draft2digital|bookrix|lightning source|self[- ]published|ingramspark|xlibris|authorhouse|trafford|outskirts)/i;
+
+function isJunkBook(b: Book): boolean {
+  if (JUNK_TITLE_PATTERN.test(b.title)) return true;
+  if (b.publisher && JUNK_PUBLISHER_PATTERN.test(b.publisher)) return true;
+  if (b.pageCount !== undefined && b.pageCount > 0 && b.pageCount < 40) return true;
+  if (
+    !b.authors.length ||
+    b.authors.some((a) => /^(unknown|various|anonymous)$/i.test(a.trim()))
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function scoreBookQuality(b: Book): number {
+  let s = 0;
+  if (b.coverUrl) s += 20;
+  if (b.publisher) {
+    const { tier } = classifyTurkishPublisher([b.publisher]);
+    if (tier === 2) s += 16; // Yapı Kredi, İş Bankası, Can
+    else if (tier === 1) s += 10; // İthaki, İletişim, Doğan, Metis, etc.
+    else if (!JUNK_PUBLISHER_PATTERN.test(b.publisher)) s += 4;
+  }
+  if ((b.description?.length ?? 0) > 160) s += 8;
+  if (b.pageCount && b.pageCount >= 80 && b.pageCount <= 1500) s += 5;
+  return s;
+}
+
+/** Keep only books with a real cover, clean quality, and readable Turkish title, de-duplicated by canonical Work key. */
 function curate(books: Book[], limit = 45, strictTurkish = true): Book[] {
   const seen = new Set<string>();
   const result: Book[] = [];
   for (const book of books) {
-    if (!book.coverUrl || !isDisplayable(book)) continue;
+    if (!book.coverUrl || !isDisplayable(book) || isJunkBook(book)) continue;
     if (strictTurkish && looksEnglishTitle(book.title)) continue;
-    const key = fold(book.title);
+    const key = workKey(book.title, book.authors);
     if (seen.has(key)) continue;
     seen.add(key);
     result.push(book);
@@ -351,178 +421,59 @@ async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   return (await response.json()) as T;
 }
 
-interface InternetArchiveDoc {
-  identifier?: string;
-  title?: string | string[];
-  creator?: string | string[];
-  date?: string | string[];
-  subject?: string | string[];
-  description?: string | string[];
-}
-
-const IA_SPAM_TITLE = /(dergisi|gazetesi|bülteni|bulteni|mecmuası|mecmuasi|ansiklopedisi|kataloğu|katalogu|arşivi|arsivi|kısım|kisim|cilt|sayı\s*\d+|pdf\s*arsivi)/i;
-
-const IA_SUBJECT_BY_CATEGORY: Record<string, string> = {
-  trending: '(subject:roman OR subject:edebiyat OR subject:fiction OR subject:novel)',
-  new: '(subject:roman OR subject:edebiyat OR subject:fiction)',
-  turkish: '(subject:"Turkish literature" OR subject:"Türk edebiyatı" OR subject:roman OR subject:edebiyat)',
-  classics: '(subject:klasik OR subject:classics OR subject:literature OR subject:roman)',
-  fantasy: '(subject:fantastik OR subject:fantasy OR subject:mitoloji)',
-  scifi: '(subject:"science fiction" OR subject:"bilim kurgu" OR subject:distopya)',
-  mystery: '(subject:polisiye OR subject:mystery OR subject:detective OR subject:gerilim)',
-  psychology: '(subject:psikoloji OR subject:psychology)',
-  philosophy: '(subject:felsefe OR subject:philosophy)',
-  history: '(subject:tarih OR subject:history)',
-  poetry: '(subject:şiir OR subject:siir OR subject:poetry OR subject:deneme)',
-  short_stories: '(subject:öykü OR subject:oyku OR subject:hikaye OR subject:"short stories")',
-  romance: '(subject:aşk OR subject:ask OR subject:romance)',
-  biography: '(subject:biyografi OR subject:anı OR subject:ani OR subject:biography)',
-};
-
-function firstStr(val: string | string[] | undefined): string {
-  if (!val) return '';
-  return (Array.isArray(val) ? val[0] : val) ?? '';
-}
-
-function listStr(val: string | string[] | undefined): string[] {
-  if (!val) return [];
-  return (Array.isArray(val) ? val : [val]).map((s) => s.trim()).filter(Boolean);
-}
-
-function mapIaDocToBook(doc: InternetArchiveDoc): Book | null {
-  const identifier = doc.identifier?.trim();
-  const rawTitle = firstStr(doc.title).trim();
-  const rawAuthor = firstStr(doc.creator).trim();
-  if (!identifier || !rawTitle || !rawAuthor) return null;
-  if (IA_SPAM_TITLE.test(rawTitle) || rawTitle.length > 90) return null;
-
-  const yearMatch = firstStr(doc.date).match(/\b(1[5-9]\d{2}|20[0-2]\d)\b/);
-  const publishYear = yearMatch ? Number(yearMatch[1]) : undefined;
-  const subjects = listStr(doc.subject).slice(0, 8);
-  const title = formatBookTitle(rawTitle, 'tur');
-
-  const book: Book = {
-    id: `ia_${identifier}`,
-    title,
-    authors: [rawAuthor],
-    publishYear,
-    coverUrl: `${ARCHIVE_BASE}/services/img/${encodeURIComponent(identifier)}`,
-    subjects: mapKnownSubjectsSync(subjects),
-    language: 'tur',
-  };
-  return isDisplayable(book) ? book : null;
-}
-
-async function searchInternetArchiveBooks(
-  query: string,
-  rows = 24,
-  page = 1,
-  signal?: AbortSignal
-): Promise<Book[]> {
-  try {
-    const clean = query.replace(/[()"]/g, ' ').trim();
-    if (!clean) return [];
-    const iaQuery = `mediatype:texts AND (language:Turkish OR language:tur) AND (${clean}) -title:(dergisi OR gazetesi OR ansiklopedisi OR arsivi)`;
-    const params = new URLSearchParams({
-      q: iaQuery,
-      rows: String(rows),
-      page: String(page),
-      output: 'json',
-    });
-    for (const f of ['identifier', 'title', 'creator', 'date', 'subject']) {
-      params.append('fl[]', f);
-    }
-    params.append('sort[]', 'downloads desc');
-
-    const data = await fetchJson<{ response?: { docs?: InternetArchiveDoc[] } }>(
-      `${ARCHIVE_BASE}/advancedsearch.php?${params.toString()}`,
-      signal
-    );
-    return (data.response?.docs ?? [])
-      .map(mapIaDocToBook)
-      .filter((b): b is Book => Boolean(b));
-  } catch {
-    return [];
-  }
-}
-
-async function fetchInternetArchiveCategoryBooks(
-  categoryId: string,
-  page = 1,
-  signal?: AbortSignal
-): Promise<Book[]> {
-  try {
-    const subj = IA_SUBJECT_BY_CATEGORY[categoryId] ?? IA_SUBJECT_BY_CATEGORY.trending;
-    const iaQuery = `mediatype:texts AND (language:Turkish OR language:tur) AND ${subj} -title:(dergisi OR gazetesi OR ansiklopedisi OR arsivi)`;
-    const params = new URLSearchParams({
-      q: iaQuery,
-      rows: '40',
-      page: String(page),
-      output: 'json',
-    });
-    for (const f of ['identifier', 'title', 'creator', 'date', 'subject']) {
-      params.append('fl[]', f);
-    }
-    params.append('sort[]', page % 2 === 0 ? 'publicdate desc' : 'downloads desc');
-
-    const data = await fetchJson<{ response?: { docs?: InternetArchiveDoc[] } }>(
-      `${ARCHIVE_BASE}/advancedsearch.php?${params.toString()}`,
-      signal
-    );
-    return (data.response?.docs ?? [])
-      .map(mapIaDocToBook)
-      .filter((b): b is Book => Boolean(b));
-  } catch {
-    return [];
-  }
-}
-
 /**
- * Search bar: queries Open Library AND Internet Archive in parallel for a rich Turkish & world pool.
+ * Search bar: deduplicates editions by workKey and ranks results with kitap-kesfet
+ * (Turkish folding, typo tolerance, exact/prefix boost, cover preference).
  */
 export async function searchBooks(query: string, signal?: AbortSignal): Promise<Book[]> {
   const trimmed = query.trim();
   if (!trimmed) return [];
 
   const isExplicitEnglish = looksEnglishTitle(trimmed);
-  const olUrl = `${OPEN_LIBRARY_BASE}/search.json?q=${encodeURIComponent(trimmed)}&limit=36&fields=${SEARCH_FIELDS}`;
+  const url = `${OPEN_LIBRARY_BASE}/search.json?q=${encodeURIComponent(trimmed)}&limit=36&fields=${SEARCH_FIELDS}`;
+  const data = await fetchJson<{ docs?: OpenLibrarySearchDoc[] }>(url, signal);
+  const docs = data.docs ?? [];
 
-  const [olRes, iaRes] = await Promise.allSettled([
-    fetchJson<{ docs?: OpenLibrarySearchDoc[] }>(olUrl, signal),
-    isExplicitEnglish ? Promise.resolve([] as Book[]) : searchInternetArchiveBooks(trimmed, 24, 1, signal),
-  ]);
+  const mapped = docs
+    .filter((d) => d.title && d.key)
+    .map((d) => {
+      if (!isExplicitEnglish) {
+        const trEdition = pickEdition(d, 'turkish');
+        if (trEdition) return mapDocToBook(d, 'turkish');
+      }
+      return mapDocToBook(d, 'typed');
+    });
 
-  const olBooks =
-    olRes.status === 'fulfilled'
-      ? (olRes.value.docs ?? [])
-          .filter((d) => d.title && d.key)
-          .map((d) => {
-            if (!isExplicitEnglish) {
-              const trEdition = pickEdition(d, 'turkish');
-              if (trEdition) return mapDocToBook(d, 'turkish');
-            }
-            return mapDocToBook(d, 'typed');
-          })
-      : [];
-
-  const iaBooks = iaRes.status === 'fulfilled' ? iaRes.value : [];
-
+  // Deduplicate editions into canonical works (preferring ones with covers)
+  const sortedByCover = [...mapped].sort(
+    (a, b) => Number(Boolean(b.coverId)) - Number(Boolean(a.coverId))
+  );
+  const deduped: Book[] = [];
   const seen = new Set<string>();
-  const combined: Book[] = [];
-  for (const b of [...olBooks, ...iaBooks]) {
-    const k = fold(b.title);
-    if (seen.has(k)) continue;
-    seen.add(k);
-    combined.push(b);
+  for (const b of sortedByCover) {
+    const wk = workKey(b.title, b.authors);
+    if (seen.has(wk)) continue;
+    seen.add(wk);
+    deduped.push(b);
   }
-  return combined.sort((a, b) => Number(Boolean(b.coverId || b.coverUrl)) - Number(Boolean(a.coverId || a.coverUrl)));
+
+  const { works, byId } = toKesfetWorks(deduped);
+  const searchDocs = buildSearchIndex(works);
+  const ranked = searchIndexedWorks(searchDocs, trimmed, { limit: 30 })
+    .map((hit) => byId.get(hit.work.id))
+    .filter((b): b is Book => Boolean(b));
+
+  if (ranked.length === 0) return deduped;
+  const rankedIds = new Set(ranked.map((b) => b.id));
+  const tail = deduped.filter((b) => !rankedIds.has(b.id));
+  return [...ranked, ...tail];
 }
 
 const CATEGORY_TTL_MS = 10 * 60 * 1000;
 const categoryCache = new Map<string, { at: number; books: Book[] }>();
 const categoryRefreshPage = new Map<string, number>();
 
-/** Live Turkish-edition books for a discover category (Open Library + Internet Archive merged). */
+/** Live Turkish-edition books for a discover category (cached in memory for a few minutes). */
 export async function fetchCategoryBooks(
   category: DiscoverCategory,
   options: { force?: boolean; signal?: AbortSignal } = {}
@@ -532,11 +483,12 @@ export async function fetchCategoryBooks(
     return cached.books;
   }
 
-  // Advance page on manual refresh so the user sees fresh books instead of identical results
-  const nextPage = options.force ? ((categoryRefreshPage.get(category.id) ?? 1) % 5) + 1 : 1;
-  if (options.force) {
-    categoryRefreshPage.set(category.id, nextPage);
-  }
+  // Rotate pages & sorts so Discover never stays stuck on the exact same top 12 books
+  const currentPage = categoryRefreshPage.get(category.id);
+  const nextPage = options.force
+    ? ((currentPage ?? 1) % 5) + 1
+    : currentPage ?? (Math.floor(Math.random() * 3) + 1);
+  categoryRefreshPage.set(category.id, nextPage);
 
   let books: Book[];
   if (category.kind === 'trending') {
@@ -562,35 +514,11 @@ export async function fetchCategoryBooks(
     const url =
       `${OPEN_LIBRARY_BASE}/search.json?q=${encodeURIComponent(category.query ?? '')}` +
       `&sort=${sort}&limit=100&page=${nextPage}&fields=${SEARCH_FIELDS}`;
-
-    const [olRes, iaRes] = await Promise.allSettled([
-      fetchJson<{ docs?: OpenLibrarySearchDoc[] }>(url, options.signal),
-      fetchInternetArchiveCategoryBooks(category.id, nextPage, options.signal),
-    ]);
-
-    const olBooks =
-      olRes.status === 'fulfilled'
-        ? curate(
-            (olRes.value.docs ?? []).filter((d) => d.title && d.key).map((d) => mapDocToBook(d, 'turkish')),
-            45
-          )
-        : [];
-    const iaBooks = iaRes.status === 'fulfilled' ? iaRes.value : [];
-
-    // Interleave Open Library & Internet Archive books so both sources shine and top results vary
-    const merged: Book[] = [];
-    const seen = new Set<string>();
-    const maxLen = Math.max(olBooks.length, iaBooks.length);
-    for (let i = 0; i < maxLen; i += 1) {
-      for (const candidate of [olBooks[i], iaBooks[i]]) {
-        if (!candidate) continue;
-        const k = fold(candidate.title);
-        if (seen.has(k)) continue;
-        seen.add(k);
-        merged.push(candidate);
-      }
-    }
-    books = merged.slice(0, 60);
+    const data = await fetchJson<{ docs?: OpenLibrarySearchDoc[] }>(url, options.signal);
+    books = curate(
+      (data.docs ?? []).filter((d) => d.title && d.key).map((d) => mapDocToBook(d, 'turkish')),
+      45
+    );
 
     // If a deeper page had too few Turkish covers, fall back to page 1 with a rotated slice
     if (books.length < 10 && nextPage > 1) {
@@ -609,6 +537,28 @@ export async function fetchCategoryBooks(
       } else {
         books = [...all].reverse();
       }
+    }
+    // Apply quality scoring + fresh shuffle jitter + author/subject diversity
+    if (books.length > 5) {
+      const { works, byId } = toKesfetWorks(books);
+      const diversified = diversify(
+        works.map((w, i) => {
+          const orig = byId.get(w.id);
+          return {
+            work: w,
+            score:
+              (works.length - i) * 0.35 +
+              (orig ? scoreBookQuality(orig) * 0.55 : 0) +
+              Math.random() * 18,
+          };
+        }),
+        books.length,
+        1,
+        0.14
+      );
+      books = diversified
+        .map((w) => byId.get(w.id))
+        .filter((b): b is Book => Boolean(b));
     }
   }
 
@@ -941,30 +891,8 @@ export async function getBookDetails(
   let rawSubjects: string[] | undefined = options.subjects;
   let workTitle: string | undefined;
 
-  // Layer 1a: Internet Archive metadata
-  if (workId.startsWith('ia_')) {
-    try {
-      const identifier = workId.slice(3);
-      const res = await fetch(`${ARCHIVE_BASE}/metadata/${encodeURIComponent(identifier)}/metadata`, { signal });
-      if (res.ok) {
-        const meta = (await res.json()) as { result?: { description?: unknown; subject?: unknown; title?: unknown } };
-        const resObj = meta.result;
-        if (resObj) {
-          const d = readTextField(resObj.description);
-          const stripped = d ? d.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : '';
-          if (isUsableContentDescription(stripped)) raw = stripped;
-          const subjList = listStr(resObj.subject as string | string[] | undefined);
-          if (subjList.length) rawSubjects = subjList.slice(0, 12);
-          if (typeof resObj.title === 'string') workTitle = resObj.title.trim();
-        }
-      }
-    } catch {
-      if (signal?.aborted) return {};
-    }
-  }
-
-  // Layer 1a-OL: Selected edition on Open Library
-  if (!workId.startsWith('ia_') && !workId.startsWith('local_') && options.editionKey) {
+  // Layer 1a: Selected edition on Open Library
+  if (!workId.startsWith('local_') && options.editionKey) {
     try {
       const res = await fetch(`${OPEN_LIBRARY_BASE}/books/${encodeURIComponent(options.editionKey)}.json`, {
         signal,
@@ -985,7 +913,7 @@ export async function getBookDetails(
   }
 
   // Layer 1b: Open Library work record
-  if (!workId.startsWith('ia_') && !workId.startsWith('local_')) {
+  if (!workId.startsWith('local_')) {
   try {
     const response = await fetch(`${OPEN_LIBRARY_BASE}/works/${encodeURIComponent(workId)}.json`, { signal });
     if (response.ok) {
@@ -1012,7 +940,7 @@ export async function getBookDetails(
   }
 
   // Layer 2: Other editions of the same Open Library work (preferring Turkish)
-  if (!workId.startsWith('ia_') && !workId.startsWith('local_') && !isUsableContentDescription(raw) && !signal?.aborted) {
+  if (!workId.startsWith('local_') && !isUsableContentDescription(raw) && !signal?.aborted) {
     try {
       const edsRes = await fetch(
         `${OPEN_LIBRARY_BASE}/works/${encodeURIComponent(workId)}/editions.json?limit=15`,

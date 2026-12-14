@@ -24,12 +24,8 @@ export function BookGridCard({ book, width, entranceDelay }: BookGridCardProps) 
   const { getLog, setShelf, toggleFavorite } = useLibrary();
   const log = getLog(book.id);
   const displayTitle = formatBookTitle(book.title, book.language);
-  const coverHeight = Math.round(width * 1.48);
 
   const [isHovered, setIsHovered] = useState(false);
-  const [hover] = useState(() => new Animated.Value(0));
-  const [floatVal] = useState(() => new Animated.Value(0));
-  const [driftVal] = useState(() => new Animated.Value(0));
   const [appear] = useState(() => new Animated.Value(entranceDelay !== undefined ? 0 : 1));
 
   useEffect(() => {
@@ -47,77 +43,11 @@ export function BookGridCard({ book, width, entranceDelay }: BookGridCardProps) 
     return () => anim.stop();
   }, [appear, entranceDelay]);
 
-  useEffect(() => {
-    if (!isHovered) {
-      floatVal.setValue(0);
-      driftVal.setValue(0);
-      return;
-    }
-
-    const floatLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(floatVal, {
-          toValue: 1,
-          duration: 1500,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: USE_NATIVE_DRIVER,
-        }),
-        Animated.timing(floatVal, {
-          toValue: 0,
-          duration: 1500,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: USE_NATIVE_DRIVER,
-        }),
-      ]),
-    );
-
-    const driftLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(driftVal, {
-          toValue: 1,
-          duration: 2100,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: USE_NATIVE_DRIVER,
-        }),
-        Animated.timing(driftVal, {
-          toValue: 0,
-          duration: 2100,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: USE_NATIVE_DRIVER,
-        }),
-      ]),
-    );
-
-    floatLoop.start();
-    driftLoop.start();
-    return () => {
-      floatLoop.stop();
-      driftLoop.stop();
-    };
-  }, [driftVal, floatVal, isHovered]);
-
-  const animateHover = (toValue: number) => {
-    setIsHovered(toValue > 0.5);
-    Animated.spring(hover, {
-      toValue,
-      friction: 6,
-      tension: 120,
-      useNativeDriver: USE_NATIVE_DRIVER,
-    }).start();
-  };
-
   const openDetail = () => {
     cacheBooks([book]);
     router.push({ pathname: '/book/[id]', params: { id: book.id } });
   };
 
-  const baseLiftY = hover.interpolate({ inputRange: [0, 1], outputRange: [0, -6] });
-  const magicFloatY = floatVal.interpolate({ inputRange: [0, 1], outputRange: [1.5, -4.5] });
-  const liftY = Animated.add(baseLiftY, magicFloatY);
-  const driftX = driftVal.interpolate({ inputRange: [0, 1], outputRange: [-1.8, 1.8] });
-  const scale = hover.interpolate({ inputRange: [0, 1], outputRange: [1, 1.032] });
-  const rotate = driftVal.interpolate({ inputRange: [0, 1], outputRange: ['-1.6deg', '1.4deg'] });
-  const restingRotate = hover.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-0.4deg'] });
   const appearY = appear.interpolate({ inputRange: [0, 1], outputRange: [12, 0] });
 
   return (
@@ -127,28 +57,32 @@ export function BookGridCard({ book, width, entranceDelay }: BookGridCardProps) 
       ]}>
       <Pressable
         onPress={openDetail}
-        onHoverIn={() => animateHover(1)}
-        onHoverOut={() => animateHover(0)}
-        onPressIn={() => animateHover(1)}
-        onPressOut={() => animateHover(0)}>
-        <Animated.View
+        onHoverIn={() => setIsHovered(true)}
+        onHoverOut={() => setIsHovered(false)}
+        style={({ pressed }) => [pressed && styles.pressed]}>
+        <View
           style={[
             styles.coverWrapper,
+            styles.coverFrame,
             {
-              transform: [
-                { translateX: isHovered ? driftX : 0 },
-                { translateY: liftY },
-                { scale },
-                { rotate: isHovered ? rotate : restingRotate },
-              ],
+              borderColor: isHovered ? colors.accent : 'transparent',
             },
+            Platform.OS === 'web'
+              ? ({
+                  transitionProperty: 'transform, border-color, box-shadow',
+                  transitionDuration: '150ms',
+                  transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                  transform: isHovered ? 'translateY(-3px)' : 'translateY(0px)',
+                  boxShadow: isHovered ? '0 8px 18px rgba(42, 30, 27, 0.16)' : 'none',
+                } as any)
+              : null,
           ]}>
           <BookCover
             uri={book.coverUrl}
             title={displayTitle}
             author={book.authors[0]}
-            width={width}
-            height={coverHeight}
+            width={Math.max(40, width - 8)}
+            height={Math.round(Math.max(40, width - 8) * 1.48)}
             borderRadius={8}
           />
           {log?.shelf || log?.isFavorite ? (
@@ -226,7 +160,7 @@ export function BookGridCard({ book, width, entranceDelay }: BookGridCardProps) 
               </Pressable>
             </View>
           ) : null}
-        </Animated.View>
+        </View>
 
         <Text numberOfLines={2} style={[styles.title, { color: colors.text }]}>
           {displayTitle}
@@ -329,6 +263,11 @@ const styles = StyleSheet.create({
   coverWrapper: {
     position: 'relative',
   },
+  coverFrame: {
+    borderWidth: 2,
+    borderRadius: 10,
+    padding: 2,
+  },
   badges: {
     position: 'absolute',
     top: 6,
@@ -378,6 +317,7 @@ const styles = StyleSheet.create({
     fontSize: 14.5,
     fontWeight: '700',
     lineHeight: 19,
+    minHeight: 38,
   },
   author: {
     marginTop: 2,

@@ -88,12 +88,16 @@ function RootNavigator() {
             headerStyle: { backgroundColor: colors.surface },
             headerTintColor: colors.text,
             headerShadowVisible: false,
+            gestureEnabled: true,
+            animation: 'fade_from_bottom',
             contentStyle: { backgroundColor: colors.background },
           }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="auth" options={{ headerShown: false }} />
           <Stack.Screen name="privacy" options={{ headerShown: false }} />
           <Stack.Screen name="book/[id]" options={{ headerShown: false }} />
+          <Stack.Screen name="author/[name]" options={{ headerShown: false }} />
+          <Stack.Screen name="movement/[id]" options={{ headerShown: false }} />
           <Stack.Screen name="settings" options={{ headerShown: false }} />
           <Stack.Screen name="user/[username]" options={{ headerShown: false }} />
         </Stack>

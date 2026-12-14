@@ -325,6 +325,35 @@ export default function BookDetailScreen() {
 
   /* ---------- Sections ---------- */
 
+  const buyBox = (
+    <View style={[styles.box, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View style={[styles.boxHeader, { borderBottomColor: colors.border }]}>
+        <Text style={[styles.boxTitle, { color: colors.textSecondary }]}>Nereden Satın Alınır</Text>
+        <Ionicons name="bag-handle-outline" size={14} color={colors.accent} />
+      </View>
+      <View style={[styles.sourcesList, !isWide && styles.sourcesGridMobile]}>
+        {buyStores.map((store, idx) => (
+          <Pressable
+            key={store.label}
+            onPress={() => void Linking.openURL(store.url)}
+            style={({ pressed }) => [
+              isWide ? styles.sourceRow : styles.sourceChipMobile,
+              isWide &&
+                idx < buyStores.length - 1 && {
+                  borderBottomWidth: StyleSheet.hairlineWidth,
+                  borderBottomColor: colors.border,
+                },
+              !isWide && { borderColor: colors.border, backgroundColor: colors.background },
+              pressed && { opacity: 0.65 },
+            ]}>
+            <Text style={[styles.sourceLabel, { color: colors.text }]}>{store.label}</Text>
+            <Ionicons name="open-outline" size={12} color={colors.accent} />
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+
   const posterColumn = (
     <View style={[styles.posterCol, isWide && styles.posterColWide]}>
       <View style={[styles.posterShadow, { borderColor: colors.border }]}>
@@ -332,8 +361,8 @@ export default function BookDetailScreen() {
           uri={book.coverUrl}
           title={displayTitle}
           author={book.authors[0]}
-          width={isWide ? 186 : 124}
-          height={isWide ? 278 : 186}
+          width={isWide ? 186 : 112}
+          height={isWide ? 278 : 168}
           borderRadius={6}
         />
       </View>
@@ -353,33 +382,18 @@ export default function BookDetailScreen() {
         </View>
       </View>
 
-      <View style={[styles.box, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <View style={[styles.boxHeader, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.boxTitle, { color: colors.textSecondary }]}>Nereden Satın Alınır</Text>
-          <Ionicons name="bag-handle-outline" size={14} color={colors.accent} />
-        </View>
-        <View style={styles.sourcesList}>
-          {buyStores.map((store, idx) => (
-            <Pressable
-              key={store.label}
-              onPress={() => void Linking.openURL(store.url)}
-              style={({ pressed }) => [
-                styles.sourceRow,
-                idx < buyStores.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-                pressed && { opacity: 0.65 },
-              ]}>
-              <Text style={[styles.sourceLabel, { color: colors.text }]}>{store.label}</Text>
-              <Ionicons name="open-outline" size={12} color={colors.accent} />
-            </Pressable>
-          ))}
-        </View>
-      </View>
+      {isWide ? buyBox : null}
     </View>
   );
 
   const titleBlock = (
     <>
-      <Text style={[styles.title, { color: colors.text, fontFamily: Fonts?.display }]}>
+      <Text
+        style={[
+          styles.title,
+          !isWide && styles.titleMobile,
+          { color: colors.text, fontFamily: Fonts?.display },
+        ]}>
         {displayTitle}
       </Text>
       <View style={styles.subRow}>
@@ -666,7 +680,7 @@ export default function BookDetailScreen() {
     <View style={[styles.flex, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* Backdrop */}
-        <BookBackdrop coverUrl={book.coverUrl} height={180} />
+        <BookBackdrop coverUrl={book.coverUrl} height={isWide ? 180 : 128} />
 
         {isWide ? (
           <View style={styles.wideRow}>
@@ -684,6 +698,7 @@ export default function BookDetailScreen() {
               <View style={styles.narrowTitleWrap}>{titleBlock}</View>
             </View>
             <View style={styles.infoCol}>{bodyBlock}</View>
+            {buyBox}
             {actionPanel}
           </View>
         )}
@@ -712,15 +727,23 @@ export default function BookDetailScreen() {
 
       {/* Letterboxd-inspired Diary / Review & Quote Editor Modal */}
       <Modal visible={editorOpen} animationType="fade" transparent onRequestClose={() => setEditorOpen(false)}>
-        <KeyboardAvoidingView style={styles.diaryModalWrap} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView
+          style={[styles.diaryModalWrap, !isWide && styles.diaryModalWrapMobile]}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <Pressable style={styles.modalBackdrop} onPress={() => setEditorOpen(false)} />
           <View
             style={[
               styles.diaryCard,
+              !isWide && styles.diaryCardMobile,
               { backgroundColor: colors.surface, borderColor: colors.border },
             ]}>
             {/* Modal Header */}
-            <View style={[styles.diaryHeader, { borderBottomColor: colors.border }]}>
+            <View
+              style={[
+                styles.diaryHeader,
+                !isWide && styles.diaryHeaderMobile,
+                { borderBottomColor: colors.border },
+              ]}>
               <Text style={[styles.diaryHeaderTitle, { color: colors.text }]}>
                 {existingLog ? 'Günlük Kaydını Düzenle' : 'Okuma Günlüğüne Kaydet'}
               </Text>
@@ -729,37 +752,63 @@ export default function BookDetailScreen() {
               </Pressable>
             </View>
 
-            {/* Two-column body */}
+            {/* Two-column body on wide; compact header strip + form on mobile */}
             <ScrollView
               style={styles.diaryScroll}
-              contentContainerStyle={styles.diaryScrollContent}
+              contentContainerStyle={[
+                styles.diaryScrollContent,
+                !isWide && styles.diaryScrollContentMobile,
+              ]}
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}>
               <View style={[styles.diaryColumns, isWide && styles.diaryColumnsWide]}>
-                {/* Left cover */}
-                <View style={styles.diaryCoverCol}>
-                  <BookCover
-                    uri={book.coverUrl}
-                    title={displayTitle}
-                    author={book.authors[0]}
-                    width={isWide ? 142 : 96}
-                    height={isWide ? 213 : 144}
-                    borderRadius={6}
-                  />
-                </View>
+                {isWide ? (
+                  <View style={styles.diaryCoverCol}>
+                    <BookCover
+                      uri={book.coverUrl}
+                      title={displayTitle}
+                      author={book.authors[0]}
+                      width={142}
+                      height={213}
+                      borderRadius={6}
+                    />
+                  </View>
+                ) : (
+                  <View style={[styles.diaryMobileBookStrip, { borderBottomColor: colors.border }]}>
+                    <BookCover
+                      uri={book.coverUrl}
+                      title={displayTitle}
+                      author={book.authors[0]}
+                      width={52}
+                      height={78}
+                      borderRadius={4}
+                    />
+                    <View style={styles.diaryMobileBookInfo}>
+                      <Text numberOfLines={2} style={[styles.diaryBookTitleMobile, { color: colors.text }]}>
+                        {displayTitle}
+                      </Text>
+                      <Text numberOfLines={1} style={[styles.diaryBookAuthorMobile, { color: colors.textSecondary }]}>
+                        {book.authors[0]}
+                        {book.publishYear ? ` · ${book.publishYear}` : ''}
+                      </Text>
+                    </View>
+                  </View>
+                )}
 
                 {/* Right form */}
-                <View style={styles.diaryFormCol}>
-                  <View style={styles.diaryTitleRow}>
-                    <Text style={[styles.diaryBookTitle, { color: colors.text }]}>
-                      {displayTitle}
-                    </Text>
-                    {book.publishYear ? (
-                      <Text style={[styles.diaryBookYear, { color: colors.textMuted }]}>
-                        {book.publishYear}
+                <View style={[styles.diaryFormCol, !isWide && styles.diaryFormColMobile]}>
+                  {isWide ? (
+                    <View style={styles.diaryTitleRow}>
+                      <Text style={[styles.diaryBookTitle, { color: colors.text }]}>
+                        {displayTitle}
                       </Text>
-                    ) : null}
-                  </View>
+                      {book.publishYear ? (
+                        <Text style={[styles.diaryBookYear, { color: colors.textMuted }]}>
+                          {book.publishYear}
+                        </Text>
+                      ) : null}
+                    </View>
+                  ) : null}
 
                   {/* Checkboxes row: Read on [date] + Read before */}
                   <View style={styles.checkRow}>
@@ -1101,7 +1150,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
   missingText: { fontSize: 15 },
-  content: { paddingBottom: 48 },
+  content: { paddingBottom: 96 },
   similarSection: {
     width: '100%',
     maxWidth: PAGE_MAX_WIDTH,
@@ -1129,18 +1178,34 @@ const styles = StyleSheet.create({
   },
   narrowWrap: {
     paddingHorizontal: 16,
-    marginTop: -140,
+    marginTop: -76,
     gap: 16,
     width: '100%',
     maxWidth: 720,
     alignSelf: 'center',
   },
-  narrowTop: { flexDirection: 'row', gap: 16, alignItems: 'flex-start' },
-  narrowTitleWrap: { flex: 1, paddingTop: 12 },
+  narrowTop: { flexDirection: 'row', gap: 14, alignItems: 'flex-end' },
+  narrowTitleWrap: { flex: 1, paddingBottom: 6, gap: 4 },
 
-  posterCol: { width: 124, gap: 8 },
-  posterColWide: { width: 186 },
+  posterCol: { width: 112, gap: 6 },
+  posterColWide: { width: 186, gap: 8 },
   sourcesList: { paddingHorizontal: 10 },
+  sourcesGridMobile: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    padding: 10,
+  },
+  sourceChipMobile: {
+    width: '48%',
+    flexGrow: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+    borderWidth: 1,
+  },
   sourceRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1187,6 +1252,7 @@ const styles = StyleSheet.create({
 
   infoCol: { flex: 1, gap: 10 },
   title: { fontSize: 30, fontWeight: '800', lineHeight: 36, letterSpacing: -0.4 },
+  titleMobile: { fontSize: 22, lineHeight: 27 },
   subRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 8 },
   yearLink: { fontSize: 14, fontWeight: '600', textDecorationLine: 'underline' },
   subMuted: { fontSize: 13, fontWeight: '500' },
@@ -1333,6 +1399,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 16,
   },
+  diaryModalWrapMobile: {
+    padding: 10,
+  },
   diaryCard: {
     width: '100%',
     maxWidth: 680,
@@ -1346,6 +1415,9 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 10 },
     elevation: 12,
   },
+  diaryCardMobile: {
+    maxHeight: '92%',
+  },
   diaryHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1354,13 +1426,38 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderBottomWidth: 1,
   },
+  diaryHeaderMobile: {
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+  },
   diaryHeaderTitle: { fontSize: 16, fontWeight: '800' },
   diaryScroll: { flexGrow: 0 },
   diaryScrollContent: { padding: 20 },
-  diaryColumns: { gap: 18 },
+  diaryScrollContentMobile: { padding: 14 },
+  diaryColumns: { gap: 14 },
   diaryColumnsWide: { flexDirection: 'row', alignItems: 'flex-start', gap: 22 },
   diaryCoverCol: { alignSelf: 'flex-start' },
+  diaryMobileBookStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingBottom: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  diaryMobileBookInfo: {
+    flex: 1,
+    gap: 3,
+  },
+  diaryBookTitleMobile: {
+    fontSize: 16,
+    fontWeight: '800',
+    lineHeight: 20,
+  },
+  diaryBookAuthorMobile: {
+    fontSize: 12.5,
+  },
   diaryFormCol: { flex: 1, gap: 14 },
+  diaryFormColMobile: { gap: 10 },
   diaryTitleRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 },
   diaryBookTitle: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
   diaryBookYear: { fontSize: 15, fontWeight: '500' },

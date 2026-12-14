@@ -413,11 +413,15 @@ export function ProfileLibrary({
 
   return (
     <View style={styles.container}>
-      {/* Full-width Letterboxd-style bordered sub-navigation bar */}
+      {/* Full-width Letterboxd-style sub-navigation bar (compact & borderless-box on mobile) */}
       <View
         style={[
           styles.subNav,
-          { backgroundColor: colors.surface, borderColor: colors.border },
+          !isWide && styles.subNavMobile,
+          {
+            backgroundColor: isWide ? colors.surface : 'transparent',
+            borderColor: colors.border,
+          },
         ]}>
         <ScrollView
           horizontal
@@ -431,11 +435,13 @@ export function ProfileLibrary({
                 onPress={() => setTab(t.id)}
                 style={[
                   styles.subNavBtn,
+                  !isWide && styles.subNavBtnMobile,
                   active && { borderBottomColor: colors.want, borderBottomWidth: 2 },
                 ]}>
                 <Text
                   style={[
                     styles.subNavText,
+                    !isWide && styles.subNavTextMobile,
                     { color: active ? colors.text : colors.textSecondary },
                     active && styles.subNavTextActive,
                   ]}>
@@ -551,15 +557,30 @@ export function ProfileLibrary({
               <>
                 <SectionHeader
                   title="Okuyacağım"
-                  right={`${data.totalLists}`}
+                  right={data.totalLists > 0 ? `${data.totalLists} · Tümü` : `${data.totalLists}`}
                   onPressRight={() => setTab('want')}
                   noMargin
                 />
-                <WatchlistStack
-                  books={data.wantToRead.map((l) => l.book)}
-                  width={sidebarWidth}
-                  onPress={() => setTab('want')}
-                />
+                {isWide ? (
+                  <WatchlistStack
+                    books={data.wantToRead.map((l) => l.book)}
+                    width={sidebarWidth}
+                    onPress={() => setTab('want')}
+                  />
+                ) : data.wantToRead.length > 0 ? (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.railFlush}>
+                    {data.wantToRead.slice(0, 10).map((l) => (
+                      <MiniCover key={l.book.id} book={l.book} width={82} />
+                    ))}
+                  </ScrollView>
+                ) : (
+                  <Text style={[styles.emptyFlush, { color: colors.textMuted }]}>
+                    Okuma listen henüz boş.
+                  </Text>
+                )}
               </>
             ) : null}
 
@@ -731,6 +752,12 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     paddingHorizontal: 6,
   },
+  subNavMobile: {
+    borderWidth: 0,
+    borderBottomWidth: 1,
+    paddingHorizontal: 0,
+    marginBottom: 10,
+  },
   subNavContent: { paddingHorizontal: 4 },
   subNavContentWide: { flexGrow: 1, justifyContent: 'center' },
   subNavRightIcons: {
@@ -749,7 +776,12 @@ const styles = StyleSheet.create({
     borderBottomWidth: 2,
     borderBottomColor: 'transparent',
   },
+  subNavBtnMobile: {
+    paddingHorizontal: 9,
+    paddingVertical: 7,
+  },
   subNavText: { fontSize: 13, fontWeight: '600' },
+  subNavTextMobile: { fontSize: 12 },
   subNavTextActive: { fontWeight: '800' },
 
   columns: { gap: 24 },

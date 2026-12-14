@@ -1,11 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { BookListRow } from '@/components/book-card';
-import { PAGE_MAX_WIDTH } from '@/constants/okuboxd-theme';
+import { BookGridCard } from '@/components/book-card';
+import { PAGE_MAX_WIDTH, WIDE_BREAKPOINT } from '@/constants/okuboxd-theme';
 import { Fonts } from '@/constants/theme';
 import { useLibrary } from '@/context/library-context';
 import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
@@ -22,8 +22,15 @@ const FILTERS: { id: LibraryFilter; label: string }[] = [
 export default function LibraryScreen() {
   const colors = useOkuboxdTheme();
   const router = useRouter();
+  const { width } = useWindowDimensions();
+  const isWide = width >= WIDE_BREAKPOINT;
   const { logs } = useLibrary();
   const [filter, setFilter] = useState<LibraryFilter>('all');
+
+  const cols = isWide ? 6 : 3;
+  const gap = isWide ? 14 : 12;
+  const innerWidth = Math.min(width, PAGE_MAX_WIDTH) - 32;
+  const cardWidth = Math.floor((innerWidth - gap * (cols - 1)) / cols);
 
   const items = useMemo(() => {
     const all = Object.values(logs).sort(
@@ -93,14 +100,18 @@ export default function LibraryScreen() {
           </Pressable>
         </View>
       ) : (
-        <FlatList
-          data={items}
-          keyExtractor={(item) => item.book.id}
-          contentContainerStyle={styles.listContent}
-          renderItem={({ item }) => (
-            <BookListRow book={item.book} reviewSnippet={item.review} />
-          )}
-        />
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[styles.gridContent, { gap }]}>
+          {items.map((item, idx) => (
+            <BookGridCard
+              key={item.book.id}
+              book={item.book}
+              width={cardWidth}
+              entranceDelay={Math.min(idx, 12) * 25}
+            />
+          ))}
+        </ScrollView>
       )}
       </View>
     </SafeAreaView>
@@ -153,10 +164,12 @@ const styles = StyleSheet.create({
   tabTextActive: {
     fontWeight: '800',
   },
-  listContent: {
+  gridContent: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     paddingHorizontal: 16,
-    paddingBottom: 24,
-    gap: 10,
+    paddingTop: 4,
+    paddingBottom: 104,
   },
   empty: {
     flex: 1,

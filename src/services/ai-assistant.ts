@@ -2,6 +2,14 @@ import { Href } from 'expo-router';
 
 import { DISCOVER_CATEGORIES, fetchCategoryBooks, searchBooks } from '@/services/book-api';
 import { cacheBooks } from '@/services/book-cache';
+import {
+  affinity,
+  buildIndex,
+  buildTasteProfile,
+  diversify,
+  LogEvent,
+  Work,
+} from '@/services/kitap-kesfet';
 import { BlogPost, Book, BookLog, LibraryStats } from '@/types/book';
 import { formatBookTitle } from '@/utils/format-title';
 
@@ -378,7 +386,72 @@ const MOOD_PROFILES: {
   },
 ];
 
-async function pickCategoryBooks(categoryId: string, excludeIds: Set<string>): Promise<Book[]> {
+function toKesfetWork(b: Book): Work {
+  return {
+    id: b.id,
+    title: b.title,
+    authors: b.authors,
+    firstPublishDate: b.publishYear ? String(b.publishYear) : undefined,
+    subjects: b.subjects ?? [],
+    language: b.language,
+    ratingSum: 0,
+    ratingCount: 0,
+    logCount: 1,
+    editions: [],
+  };
+}
+
+function pickPersonalizedTop(candidates: Book[], logs: Record<string, BookLog>, count = 3): Book[] {
+  if (candidates.length <= count) return candidates;
+  const logEntries = Object.values(logs);
+  if (logEntries.length === 0) return shuffleList(candidates).slice(0, count);
+
+  const byId = new Map<string, Book>();
+  const works: Work[] = [];
+  for (const b of candidates) {
+    if (!byId.has(b.id)) {
+      byId.set(b.id, b);
+      works.push(toKesfetWork(b));
+    }
+  }
+  const events: LogEvent[] = [];
+  for (const l of logEntries) {
+    if (!byId.has(l.book.id)) {
+      byId.set(l.book.id, l.book);
+      works.push(toKesfetWork(l.book));
+    }
+    const at = Date.parse(l.updatedAt) || Date.now();
+    events.push({
+      userId: 'me',
+      workId: l.book.id,
+      type: l.isFavorite ? 'like' : l.shelf === 'read' ? 'read' : 'want',
+      rating: l.rating,
+      at,
+    });
+  }
+
+  const ctx = { works, events, userId: 'me' };
+  const idx = buildIndex(ctx);
+  const profile = buildTasteProfile(ctx, idx);
+  const candidateSet = new Set(candidates.map((b) => b.id));
+  const scored = works
+    .filter((w) => candidateSet.has(w.id))
+    .map((w) => ({
+      work: w,
+      score: affinity(profile, w) * 0.75 + Math.random() * 0.25,
+    }));
+
+  const picked = diversify(scored, count, 1, 0.12)
+    .map((w) => byId.get(w.id))
+    .filter((b): b is Book => Boolean(b));
+  return picked.length > 0 ? picked : shuffleList(candidates).slice(0, count);
+}
+
+async function pickCategoryBooks(
+  categoryId: string,
+  excludeIds: Set<string>,
+  logs: Record<string, BookLog> = {}
+): Promise<Book[]> {
   const cat = DISCOVER_CATEGORIES.find((c) => c.id === categoryId) ?? DISCOVER_CATEGORIES[0];
   try {
     let fetched = await fetchCategoryBooks(cat);
@@ -395,7 +468,7 @@ async function pickCategoryBooks(categoryId: string, excludeIds: Set<string>): P
       if (filtered.length === 0) fetched = freshPage;
     }
     const pool = filtered.length > 0 ? filtered : fetched;
-    const chosen = shuffleList(pool).slice(0, 3);
+    const chosen = pickPersonalizedTop(pool, logs, 3);
     if (chosen.length) cacheBooks(chosen);
     return chosen;
   } catch {
@@ -446,7 +519,7 @@ export async function generateAssistantReply(
   ) {
     const randomCat =
       DISCOVER_CATEGORIES[Math.floor(Math.random() * DISCOVER_CATEGORIES.length)];
-    const fresh = await pickCategoryBooks(randomCat.id, shownIds);
+    const fresh = await pickCategoryBooks(randomCat.id, shownIds, ctx.logs);
     return {
       id,
       role: 'assistant',
@@ -638,7 +711,7 @@ export async function generateAssistantReply(
     if (mood.keywords.some((k) => folded.includes(k))) {
       let picks: Book[] = [];
       if (mood.categoryId) {
-        picks = await pickCategoryBooks(mood.categoryId, shownIds);
+        picks = await pickCategoryBooks(mood.categoryId, shownIds, ctx.logs);
       } else if (mood.searchQuery) {
         try {
           const found = await searchBooks(mood.searchQuery);
@@ -706,7 +779,7 @@ export async function generateAssistantReply(
 
     const variedCat =
       DISCOVER_CATEGORIES[Math.floor(Math.random() * DISCOVER_CATEGORIES.length)];
-    const picks = await pickCategoryBooks(variedCat.id, shownIds);
+    const picks = await pickCategoryBooks(variedCat.id, shownIds, ctx.logs);
     return {
       id,
       role: 'assistant',

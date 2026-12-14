@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
-import { Tabs } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+import { Href, Tabs, useRouter } from 'expo-router';
 import React from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,19 +26,14 @@ interface FloatingTabBarProps {
       };
     }
   >;
-  navigation: {
-    emit: (event: { type: string; target?: string; canPreventDefault?: boolean }) => {
-      defaultPrevented?: boolean;
-    };
-    navigate: (name: string, params?: object) => void;
-  };
 }
 
-function FloatingGlassTabBar({ state, descriptors, navigation }: FloatingTabBarProps) {
+function FloatingGlassTabBar({ state, descriptors }: FloatingTabBarProps) {
   const colors = useOkuboxdTheme();
   const { mode } = useThemeMode();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const router = useRouter();
 
   if (width >= WIDE_BREAKPOINT) return null;
 
@@ -46,9 +42,7 @@ function FloatingGlassTabBar({ state, descriptors, navigation }: FloatingTabBarP
   const bottomOffset = Math.max(insets.bottom, 10);
 
   return (
-    <View
-      pointerEvents="box-none"
-      style={[styles.floatingWrap, { bottom: bottomOffset }]}>
+    <View pointerEvents="box-none" style={[styles.floatingWrap, { bottom: bottomOffset }]}>
       <View
         style={[
           styles.pillBar,
@@ -65,12 +59,13 @@ function FloatingGlassTabBar({ state, descriptors, navigation }: FloatingTabBarP
             : null,
         ]}>
         {useNativeGlass ? (
-          <GlassView
-            style={StyleSheet.absoluteFill}
-            glassEffectStyle="regular"
-            isInteractive
-            colorScheme={mode}
-          />
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <GlassView
+              style={StyleSheet.absoluteFill}
+              glassEffectStyle="regular"
+              colorScheme={mode}
+            />
+          </View>
         ) : null}
 
         {state.routes.map((route, index) => {
@@ -84,18 +79,14 @@ function FloatingGlassTabBar({ state, descriptors, navigation }: FloatingTabBarP
           const isFocused = state.index === index;
 
           const onPress = () => {
-            const event = navigation.emit({
-              type: 'tabPress',
-              target: route.key,
-              canPreventDefault: true,
-            });
-            if (!isFocused && !event.defaultPrevented) {
-              navigation.navigate(route.name, route.params);
+            if (!isFocused) {
+              if (Platform.OS !== 'web') {
+                void Haptics.selectionAsync();
+              }
+              const targetHref: Href =
+                route.name === 'index' ? '/' : (`/${route.name}` as Href);
+              router.navigate(targetHref);
             }
-          };
-
-          const onLongPress = () => {
-            navigation.emit({ type: 'tabLongPress', target: route.key });
           };
 
           const iconColor = isFocused
@@ -113,7 +104,6 @@ function FloatingGlassTabBar({ state, descriptors, navigation }: FloatingTabBarP
               accessibilityState={isFocused ? { selected: true } : {}}
               accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
               onPress={onPress}
-              onLongPress={onLongPress}
               style={[
                 styles.tabItem,
                 isFocused && {
@@ -213,6 +203,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 14,
     right: 14,
+    zIndex: 40,
     alignItems: 'center',
   },
   pillBar: {

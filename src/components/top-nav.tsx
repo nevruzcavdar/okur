@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { Href, usePathname, useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Logo } from '@/components/logo';
 import { WIDE_BREAKPOINT } from '@/constants/okuboxd-theme';
@@ -10,9 +10,6 @@ import { useAuth } from '@/context/auth-context';
 import { useThemeMode } from '@/context/theme-context';
 import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
 import { triggerLogoSparkle } from '@/utils/logo-sparkle';
-
-const THEME_SUN_ICON = require('../../assets/images/theme-sun.png');
-const THEME_MOON_ICON = require('../../assets/images/theme-moon.png');
 
 const NAV_ITEMS: { key: string; label: string; href: Href; match: (p: string) => boolean }[] = [
   { key: 'discover', label: 'Keşfet', href: '/(tabs)', match: (p) => p === '/' || p === '/index' },
@@ -26,31 +23,55 @@ const TAB_ROUTES = new Set(['/', '/index', '/library', '/blog', '/profile', '/se
 export function TopNav() {
   const { width } = useWindowDimensions();
   const colors = useOkuboxdTheme();
-  const { isDark, toggleMode } = useThemeMode();
+  const { mode, isDark, toggleMode } = useThemeMode();
   const { configured, session } = useAuth();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const pathname = usePathname();
   const isWide = width >= WIDE_BREAKPOINT;
 
-  // On mobile, show compact branded header on main tab screens; detail/auth screens have their own back bars.
+  // On mobile, show compact centered translucent header on main tab screens; detail/auth screens have their own back bars.
   if (!isWide) {
     if (!TAB_ROUTES.has(pathname)) return null;
+    const useNativeGlass = Platform.OS === 'ios' && isLiquidGlassAvailable();
     return (
-      <SafeAreaView
-        edges={['top']}
+      <View
         style={[
-          styles.mobileSafe,
-          { backgroundColor: colors.surface, borderBottomColor: colors.border },
+          styles.mobileHeaderOuter,
+          {
+            paddingTop: Math.max(insets.top, 4),
+            borderBottomColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(42, 30, 27, 0.08)',
+            backgroundColor: useNativeGlass
+              ? 'transparent'
+              : isDark
+                ? 'rgba(28, 20, 16, 0.72)'
+                : 'rgba(252, 249, 242, 0.76)',
+          },
+          Platform.OS === 'web'
+            ? ({ backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)' } as any)
+            : null,
         ]}>
+        {useNativeGlass ? (
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <GlassView
+              style={StyleSheet.absoluteFill}
+              glassEffectStyle="regular"
+              colorScheme={mode}
+            />
+          </View>
+        ) : null}
+
         <View style={styles.mobileBar}>
-          <Pressable
-            onPress={() => {
-              triggerLogoSparkle();
-              router.push('/(tabs)');
-            }}
-            hitSlop={6}>
-            <Logo size={20} />
-          </Pressable>
+          <View style={styles.mobileCenterLogo} pointerEvents="box-none">
+            <Pressable
+              onPress={() => {
+                triggerLogoSparkle();
+                router.push('/(tabs)');
+              }}
+              hitSlop={6}>
+              <Logo size={20} showMark={false} />
+            </Pressable>
+          </View>
 
           <View style={styles.mobileRight}>
             {configured && !session ? (
@@ -59,7 +80,10 @@ export function TopNav() {
                 hitSlop={6}
                 style={({ pressed }) => [
                   styles.mobileSignInBtn,
-                  { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+                  {
+                    backgroundColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(42,30,27,0.06)',
+                    borderColor: isDark ? 'rgba(255,255,255,0.18)' : colors.border,
+                  },
                   pressed && { opacity: 0.75 },
                 ]}>
                 <Ionicons name="log-in-outline" size={14} color={colors.text} />
@@ -73,17 +97,18 @@ export function TopNav() {
               accessibilityLabel={isDark ? 'Açık krem temaya geç' : 'Koyu kahve temaya geç'}
               style={({ pressed }) => [
                 styles.themeBtn,
-                pressed && { opacity: 0.75, transform: [{ scale: 0.94 }] },
+                { borderColor: colors.border },
+                pressed && { opacity: 0.72 },
               ]}>
-              <Image
-                source={isDark ? THEME_MOON_ICON : THEME_SUN_ICON}
-                style={styles.themeIcon}
-                contentFit="contain"
+              <Ionicons
+                name={isDark ? 'sunny-outline' : 'moon-outline'}
+                size={16}
+                color={colors.textSecondary}
               />
             </Pressable>
           </View>
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
@@ -101,7 +126,7 @@ export function TopNav() {
           }}
           onHoverIn={() => triggerLogoSparkle()}
           hitSlop={6}>
-          <Logo size={24} />
+          <Logo size={24} showMark={false} />
         </Pressable>
 
         <View style={styles.centerNav} pointerEvents="box-none">
@@ -147,12 +172,13 @@ export function TopNav() {
             accessibilityLabel={isDark ? 'Açık krem temaya geç' : 'Koyu kahve temaya geç'}
             style={({ pressed }) => [
               styles.themeBtn,
-              pressed && { opacity: 0.75, transform: [{ scale: 0.94 }] },
+              { borderColor: colors.border },
+              pressed && { opacity: 0.72 },
             ]}>
-            <Image
-              source={isDark ? THEME_MOON_ICON : THEME_SUN_ICON}
-              style={styles.themeIcon}
-              contentFit="contain"
+            <Ionicons
+              name={isDark ? 'sunny-outline' : 'moon-outline'}
+              size={17}
+              color={colors.textSecondary}
             />
           </Pressable>
 
@@ -186,15 +212,27 @@ export function TopNav() {
 }
 
 const styles = StyleSheet.create({
-  mobileSafe: {
-    borderBottomWidth: 1,
+  mobileHeaderOuter: {
+    width: '100%',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
   },
   mobileBar: {
-    height: 52,
+    position: 'relative',
+    height: 48,
     paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
+  },
+  mobileCenterLogo: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   mobileRight: {
     flexDirection: 'row',
@@ -265,14 +303,12 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   themeBtn: {
-    width: 36,
-    height: 36,
+    width: 32,
+    height: 32,
+    borderRadius: 0,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  themeIcon: {
-    width: 34,
-    height: 34,
   },
   logBtn: {
     flexDirection: 'row',

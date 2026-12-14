@@ -7,6 +7,8 @@ import { subscribeLogoSparkle } from '@/utils/logo-sparkle';
 interface LogoProps {
   /** Base size in px; cat mark and cutout wordmark scale with it. */
   size?: number;
+  /** Whether to render the cat portrait mark alongside the wordmark. */
+  showMark?: boolean;
 }
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
@@ -248,7 +250,7 @@ function MagicCutoutLetter({
  * paired with authentic magazine-cutout letter sprites cropped directly from the
  * user's collage sheet, floating and sparkling on load, refresh, or interaction.
  */
-export function Logo({ size = 26 }: LogoProps) {
+export function Logo({ size = 26, showMark = true }: LogoProps) {
   const catSize = Math.round(size * 1.62);
 
   const [letterBursts] = useState(() => CUTOUT_SPRITES.map(() => new Animated.Value(0)));
@@ -315,21 +317,23 @@ export function Logo({ size = 26 }: LogoProps) {
 
   return (
     <View style={styles.row} accessibilityRole="header" accessibilityLabel="Okumeow">
-      <Animated.View
-        style={[
-          styles.catWrap,
-          {
-            width: catSize,
-            height: catSize,
-            transform: [{ rotate: catTilt }, { scale: catScale }],
-          },
-        ]}>
-        <Image
-          source={require('../../assets/images/cat-logo.png')}
-          style={{ width: catSize, height: catSize }}
-          contentFit="contain"
-        />
-      </Animated.View>
+      {showMark ? (
+        <Animated.View
+          style={[
+            styles.catWrap,
+            {
+              width: catSize,
+              height: catSize,
+              transform: [{ rotate: catTilt }, { scale: catScale }],
+            },
+          ]}>
+          <Image
+            source={require('../../assets/images/cat-logo.png')}
+            style={{ width: catSize, height: catSize }}
+            contentFit="contain"
+          />
+        </Animated.View>
+      ) : null}
 
       <View style={styles.wordRow}>
         {CUTOUT_SPRITES.map((sprite, idx) => (

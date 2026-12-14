@@ -1,56 +1,60 @@
-# Welcome to your Expo app 👋
+# Okumeow
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+**Okumeow**, edebiyat severler için geliştirilmiş Letterboxd tarzı, Türkçe öncelikli bir **mobil ve web kitap takip, okuma günlüğü ve sosyal keşif uygulamasıdır**. Expo (SDK 58), React Native, Expo Router ve Supabase altyapısıyla geliştirilmiştir.
 
-## Get started
+---
 
-1. Install dependencies
+## Öne Çıkan Özellikler
 
-   ```bash
-   npm install
-   ```
+- **Keşfet**
+  - 14 farklı edebiyat kategorisi (*Bu Hafta Popüler*, *Yeni Çıkanlar*, *Türk Edebiyatı*, *Dünya Klasikleri*, *Fantastik*, *Bilim Kurgu*, *Polisiye & Gerilim*, *Psikoloji*, *Felsefe*, *Tarih*, *Şiir & Deneme*, *Öykü*, *Aşk & Romantik*, *Anı & Biyografi*).
+  - **Önerilen Yazarlar**: Yuvarlak portreli yazar şeridi ve Wikipedia destekli özel yazar detay sayfaları.
+  - **Akımları Keşfedin**: Edebiyat akımları ve seçki koleksiyonları karuseli.
+  - **Sosyal Raflar**: *Arkadaşlarımın Son Okudukları* (tarih sırasıyla) ve `kitap-kesfet.ts` tabanlı *Arkadaşlarım Arasında Popüler* algoritması.
+- **Kitap Ara**
+  - Türkçe karakter düzleştirme (`İ/ı, ş, ğ, ç, ö, ü`), yazım hatası toleransı (Levenshtein), ISBN arama ve yayınevi/yazar kısayolları.
+- **Kitap Detayı**
+  - Çok katmanlı Türkçe içerik özeti (Open Library, Apple iTunes TR/US, Google Books, Wikipedia TR/EN ve Gemini 2.5 Flash içerik özeti).
+  - *Okudum / Beğen / Okuyacağım* durumları, yarım yıldızlı puanlama, okuma günlüğü, alıntılar, etiketler, *Nereden Satın Alınır* ve *Benzer Kitaplar*.
+- **Kitaplığım & Profil**
+  - Görsel kapak ızgarası, raf filtreleri, kedi avatarı seçimi, 4 favori kitap vitrini, Supabase Auth ile giriş/kayıt, arkadaş ekleme ve kullanıcı profilleri.
+- **Kitap Kulübü**
+  - Mevcut kulüplere katılma/ayrılma, tartışma yorumları yazma ve **yeni kitap kulübü oluşturma**.
+- **Blog & Okumeow Pro**
+  - Okunan kitaplar için uzun inceleme/deneme yazıları yayınlama ve Pro üyelik akışı.
+- **Meyav (Okuma Asistanı)**
+  - Gemini 2.5 Flash ve `kitap-kesfet.ts` kişisel zevk profili (`buildTasteProfile` / `affinity`) destekli, tekrarsız kitap önerileri sunan kedi asistan.
 
-2. Start the app
+---
 
-   ```bash
-   npx expo start
-   ```
+## Teknoloji Yığını ve Mimari
 
-In the output, you'll find options to open the app in a
+| Katman | Teknoloji / Modül |
+| --- | --- |
+| **Çatı & Navigasyon** | Expo SDK 58, React Native 0.88, Expo Router (`src/app/`) |
+| **Veritabanı & Kimlik Doğrulama** | Supabase Auth, PostgreSQL + RLS (`supabase/schema.sql`) |
+| **Keşif & Arama Algoritması** | `src/services/kitap-kesfet.ts` (Union-Find baskı birleştirme, Bayes ortalaması, çeşitlilik, kişisel zevk profili) |
+| **Kitap Veri Katmanı** | `src/services/book-api.ts` (Open Library, iTunes, Google Books, Wikipedia, Gemini özet) |
+| **Yapay Zeka Asistanı** | `src/services/ai-assistant.ts` (Gemini 2.5 Flash + yerel zevk profili motoru) |
+| **Tema & Tipografi** | Açık krem / Koyu espresso tema, `EB Garamond` tipografi, iOS Liquid Glass alt menü (`expo-glass-effect`) |
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+---
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Kurulum ve Çalıştırma
 
 ```bash
-npm run reset-project
+# 1. Bağımlılıkları yükle
+npm install
+
+# 2. Ortam değişkenlerini (.env.local) tanımla
+# EXPO_PUBLIC_SUPABASE_URL=...
+# EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=...
+# EXPO_PUBLIC_GEMINI_API_KEY=... (opsiyonel)
+
+# 3. Uygulamayı başlat (Web + Expo Go)
+npx expo start
+
+# 4. Kod kalitesi ve tip kontrolü
+npx expo lint
+npx tsc --noEmit
 ```
-
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
-
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.

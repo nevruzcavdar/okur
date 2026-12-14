@@ -232,7 +232,7 @@ export default function BlogScreen() {
         <View style={styles.pageInner}>
           {/* Editorial Page Header */}
           <View style={[styles.headerRow, isWide && styles.headerRowWide]}>
-            <View style={styles.headerText}>
+            <View style={[styles.headerText, isWide && styles.headerTextWide]}>
               <View style={styles.titleBadgeRow}>
                 <Text style={[styles.pageTitle, { color: colors.text }]}>Okuma Blogu</Text>
                 <Pressable
@@ -1021,28 +1021,31 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: 60,
+    paddingBottom: 104,
   },
   pageInner: {
     width: '100%',
     maxWidth: PAGE_MAX_WIDTH,
     alignSelf: 'center',
     paddingHorizontal: 16,
-    paddingTop: 22,
-    gap: 16,
+    paddingTop: 14,
+    gap: 12,
   },
 
   headerRow: {
     flexDirection: 'column',
-    gap: 12,
+    gap: 10,
   },
   headerRowWide: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
+    gap: 16,
   },
   headerText: {
     gap: 4,
+  },
+  headerTextWide: {
     flex: 1,
   },
   titleBadgeRow: {

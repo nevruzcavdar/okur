@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -32,7 +31,6 @@ import { PAGE_MAX_WIDTH, WIDE_BREAKPOINT } from '@/constants/okuboxd-theme';
 import { Fonts } from '@/constants/theme';
 import { USERNAME_RULE, useAuth } from '@/context/auth-context';
 import { useLibrary } from '@/context/library-context';
-import { useThemeMode } from '@/context/theme-context';
 import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
 import { cacheBooks } from '@/services/book-cache';
 import {
@@ -50,7 +48,6 @@ import { formatBookTitle } from '@/utils/format-title';
 
 export default function ProfileScreen() {
   const colors = useOkuboxdTheme();
-  const { isDark, toggleMode } = useThemeMode();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isWide = width >= WIDE_BREAKPOINT;
@@ -448,55 +445,66 @@ export default function ProfileScreen() {
               <Text style={[styles.displayName, { color: colors.text, fontFamily: Fonts?.display }]}>
                 {displayName}
               </Text>
-              <View style={styles.nameActionLine}>
-                <Pressable
-                  onPress={() => router.push('/settings')}
-                  style={({ pressed }) => [
-                    styles.editBtn,
-                    { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
-                    pressed && { opacity: 0.8 },
-                  ]}>
-                  <Text style={[styles.editBtnText, { color: colors.textSecondary }]}>
-                    PROFİLİ DÜZENLE
-                  </Text>
-                </Pressable>
-                <Pressable
-                  onPress={toggleMode}
-                  accessibilityLabel={isDark ? 'Açık krem temaya geç' : 'Koyu kahve temaya geç'}
-                  style={({ pressed }) => [
-                    styles.moreCircleBtn,
-                    { backgroundColor: 'transparent', borderColor: 'transparent' },
-                    pressed && { opacity: 0.75 },
-                  ]}>
-                  <Image
-                    source={
-                      isDark
-                        ? require('../../../assets/images/theme-moon.png')
-                        : require('../../../assets/images/theme-sun.png')
-                    }
-                    style={{ width: 26, height: 26 }}
-                    contentFit="contain"
-                  />
-                </Pressable>
-                <Pressable
-                  onPress={() => {
-                    if (userId) {
-                      setSearchQuery('');
-                      setSearchResults([]);
-                      setSearchOpen(true);
-                    } else {
-                      router.push('/settings');
-                    }
-                  }}
-                  accessibilityLabel="Diğer seçenekler"
-                  style={({ pressed }) => [
-                    styles.moreCircleBtn,
-                    { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
-                    pressed && { opacity: 0.75 },
-                  ]}>
-                  <Ionicons name="ellipsis-horizontal" size={14} color={colors.textSecondary} />
-                </Pressable>
-              </View>
+              {isWide ? (
+                <View style={styles.nameActionLine}>
+                  <Pressable
+                    onPress={() => router.push('/settings')}
+                    style={({ pressed }) => [
+                      styles.editBtn,
+                      { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+                      pressed && { opacity: 0.8 },
+                    ]}>
+                    <Text style={[styles.editBtnText, { color: colors.textSecondary }]}>
+                      PROFİLİ DÜZENLE
+                    </Text>
+                  </Pressable>
+                  {userId ? (
+                    <Pressable
+                      onPress={() => {
+                        setSearchQuery('');
+                        setSearchResults([]);
+                        setSearchOpen(true);
+                      }}
+                      accessibilityLabel="Arkadaş Ekle"
+                      style={({ pressed }) => [
+                        styles.editBtn,
+                        styles.iconActionBtn,
+                        { backgroundColor: colors.accent, borderColor: colors.accent },
+                        pressed && { opacity: 0.8 },
+                      ]}>
+                      <Ionicons name="person-add-outline" size={13} color={colors.onAccent} />
+                      <Text style={[styles.editBtnText, { color: colors.onAccent }]}>
+                        ARKADAŞ EKLE
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                  {userId ? (
+                    <Pressable
+                      onPress={() => void signOut()}
+                      style={({ pressed }) => [
+                        styles.editBtn,
+                        styles.iconActionBtn,
+                        { backgroundColor: colors.surface, borderColor: colors.border },
+                        pressed && { opacity: 0.8 },
+                      ]}>
+                      <Ionicons name="log-out-outline" size={13} color={colors.textSecondary} />
+                      <Text style={[styles.editBtnText, { color: colors.textSecondary }]}>
+                        ÇIKIŞ YAP
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                  <Pressable
+                    onPress={() => router.push('/settings')}
+                    accessibilityLabel="Hesap Ayarları"
+                    style={({ pressed }) => [
+                      styles.moreCircleBtn,
+                      { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+                      pressed && { opacity: 0.75 },
+                    ]}>
+                    <Ionicons name="settings-outline" size={14} color={colors.textSecondary} />
+                  </Pressable>
+                </View>
+              ) : null}
               {shownUsername || profileSettings.location || profileSettings.website ? (
                 <View style={styles.metaLine}>
                   {profileSettings.location ? (
@@ -523,28 +531,59 @@ export default function ProfileScreen() {
               {shownBio ? (
                 <Text style={[styles.bio, { color: colors.textSecondary }]}>{shownBio}</Text>
               ) : null}
-              {userId ? (
-                <View style={styles.headerActions}>
-                  <Pressable
-                    onPress={() => {
-                      setSearchQuery('');
-                      setSearchResults([]);
-                      setSearchOpen(true);
-                    }}
-                    style={[styles.pillBtn, { backgroundColor: colors.accent, borderColor: colors.accent }]}>
-                    <Ionicons name="person-add-outline" size={13} color={colors.onAccent} />
-                    <Text style={[styles.pillBtnText, { color: colors.onAccent }]}>Arkadaş Ekle</Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => void signOut()}
-                    style={[styles.pillBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                    <Ionicons name="log-out-outline" size={13} color={colors.textSecondary} />
-                    <Text style={[styles.pillBtnText, { color: colors.textSecondary }]}>Çıkış Yap</Text>
-                  </Pressable>
-                </View>
-              ) : null}
             </View>
           </View>
+
+          {!isWide ? (
+            <View style={[styles.nameActionLine, styles.nameActionLineMobile]}>
+              <Pressable
+                onPress={() => router.push('/settings')}
+                style={({ pressed }) => [
+                  styles.editBtn,
+                  { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+                  pressed && { opacity: 0.8 },
+                ]}>
+                <Text style={[styles.editBtnText, { color: colors.textSecondary }]}>
+                  PROFİLİ DÜZENLE
+                </Text>
+              </Pressable>
+              {userId ? (
+                <Pressable
+                  onPress={() => {
+                    setSearchQuery('');
+                    setSearchResults([]);
+                    setSearchOpen(true);
+                  }}
+                  accessibilityLabel="Arkadaş Ekle"
+                  style={({ pressed }) => [
+                    styles.editBtn,
+                    styles.iconActionBtn,
+                    { backgroundColor: colors.accent, borderColor: colors.accent },
+                    pressed && { opacity: 0.8 },
+                  ]}>
+                  <Ionicons name="person-add-outline" size={13} color={colors.onAccent} />
+                  <Text style={[styles.editBtnText, { color: colors.onAccent }]}>
+                    ARKADAŞ EKLE
+                  </Text>
+                </Pressable>
+              ) : null}
+              {userId ? (
+                <Pressable
+                  onPress={() => void signOut()}
+                  style={({ pressed }) => [
+                    styles.editBtn,
+                    styles.iconActionBtn,
+                    { backgroundColor: colors.surface, borderColor: colors.border },
+                    pressed && { opacity: 0.8 },
+                  ]}>
+                  <Ionicons name="log-out-outline" size={13} color={colors.textSecondary} />
+                  <Text style={[styles.editBtnText, { color: colors.textSecondary }]}>
+                    ÇIKIŞ YAP
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
 
           <ProfileHeaderStats
             logs={logList}
@@ -760,7 +799,7 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: {
-    paddingBottom: 48,
+    paddingBottom: 104,
     paddingTop: 18,
     width: '100%',
     maxWidth: PAGE_MAX_WIDTH,
@@ -801,7 +840,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
+    gap: 10,
+    marginTop: 2,
+  },
+  nameActionLineMobile: {
     gap: 8,
+    marginTop: 4,
   },
   displayName: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
   editBtn: {
@@ -809,6 +853,11 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 0,
     borderWidth: 1,
+  },
+  iconActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
   editBtnText: { fontSize: 10.5, fontWeight: '800', letterSpacing: 0.7 },
   moreCircleBtn: {

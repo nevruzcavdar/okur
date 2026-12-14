@@ -17,6 +17,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/book-cover';
 import { WIDE_BREAKPOINT } from '@/constants/okuboxd-theme';
@@ -124,6 +125,7 @@ export function AiAssistantWidget() {
   const colors = useOkuboxdTheme();
   const router = useRouter();
   const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const isWide = width >= WIDE_BREAKPOINT;
   const { logs, stats, profileName, blogPosts } = useLibrary();
 
@@ -271,7 +273,7 @@ export function AiAssistantWidget() {
     }).start();
   };
 
-  const bottomOffset = isWide ? 22 : 82;
+  const bottomOffset = isWide ? 22 : Math.max(insets.bottom, 10) + 74;
   const panelWidth = isWide ? 376 : Math.min(376, width - 24);
   const panelHeight = Math.min(520, Math.max(370, height - bottomOffset - 116));
 
@@ -548,13 +550,13 @@ export function AiAssistantWidget() {
             accessibilityLabel={isOpen ? 'Sohbeti kapat' : 'Meyav ile konuş'}
             style={styles.fabWrap}>
             {isOpen ? (
-              <View style={[styles.closeFab, { backgroundColor: colors.accent }]}>
-                <Ionicons name="close" size={24} color={colors.onAccent} />
+              <View style={[styles.closeFab, !isWide && styles.closeFabMobile, { backgroundColor: colors.accent }]}>
+                <Ionicons name="close" size={isWide ? 24 : 20} color={colors.onAccent} />
               </View>
             ) : (
-              <View style={styles.elfLauncher}>
-                <OkumeowCatSprite size={62} />
-                <Text style={styles.fabGlowStar}>✦</Text>
+              <View style={[styles.elfLauncher, !isWide && styles.elfLauncherMobile]}>
+                <OkumeowCatSprite size={isWide ? 62 : 44} />
+                <Text style={[styles.fabGlowStar, !isWide && styles.fabGlowStarMobile]}>✦</Text>
               </View>
             )}
           </Pressable>
@@ -597,12 +599,21 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     filter: 'drop-shadow(0px 5px 8px rgba(32, 20, 14, 0.24))',
   },
+  elfLauncherMobile: {
+    width: 48,
+    height: 48,
+  },
   fabGlowStar: {
     position: 'absolute',
     top: 1,
     right: 3,
     fontSize: 12,
     color: '#D49B2A',
+  },
+  fabGlowStarMobile: {
+    top: 0,
+    right: 1,
+    fontSize: 10,
   },
   closeFab: {
     width: 50,
@@ -617,6 +628,11 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
     elevation: 6,
+  },
+  closeFabMobile: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
   },
 
   panel: {

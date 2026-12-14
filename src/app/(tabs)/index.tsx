@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -16,15 +17,23 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BookGridCard } from '@/components/book-card';
+import { BookSkeletonRail } from '@/components/book-skeleton';
 import { CommunityFeedSidebar } from '@/components/community-feed-sidebar';
 import { MobileBookClubStrip } from '@/components/right-home-sidebar';
-import { SpiralLoader } from '@/components/spiral-loader';
 import { PAGE_MAX_WIDTH, WIDE_BREAKPOINT } from '@/constants/okuboxd-theme';
 import { Fonts } from '@/constants/theme';
+import { useAuth } from '@/context/auth-context';
 import { useLibrary } from '@/context/library-context';
+import {
+  FEATURED_AUTHORS,
+  fetchAuthorSummary,
+  LITERARY_MOVEMENTS,
+} from '@/data/discover-editorial';
 import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
 import { DISCOVER_CATEGORIES, fetchCategoryBooks } from '@/services/book-api';
 import { cacheBooks } from '@/services/book-cache';
+import { friendsPicks, LogEvent, Work } from '@/services/kitap-kesfet';
+import { fetchFriendsActivity, FriendActivity, getFriendships } from '@/services/social';
 import { Book } from '@/types/book';
 import { triggerLogoSparkle } from '@/utils/logo-sparkle';
 
@@ -125,7 +134,8 @@ export default function HomeScreen() {
   const colors = useOkuboxdTheme();
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { logs, stats } = useLibrary();
+  const { userId } = useAuth();
+  const { logs } = useLibrary();
 
   const [selectedCategory, setSelectedCategory] = useState(DISCOVER_CATEGORIES[0].id);
   const [books, setBooks] = useState<Book[]>([]);
@@ -133,42 +143,87 @@ export default function HomeScreen() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [authorImages, setAuthorImages] = useState<Record<string, string>>({});
+  const [movementIdx, setMovementIdx] = useState(0);
+  const [friendsActivity, setFriendsActivity] = useState<FriendActivity[]>([]);
+  const [mountNow] = useState(() => Date.now());
 
   const isWide = width >= WIDE_BREAKPOINT;
   const showLeftSidebar = (width - PAGE_MAX_WIDTH) / 2 >= 235;
-  const cardWidth = useMemo(() => (isWide ? 148 : 108), [isWide]);
+  const cardWidth = useMemo(() => (isWide ? 132 : 98), [isWide]);
   const gridCardWidth = useMemo(() => {
     const container = Math.min(width, PAGE_MAX_WIDTH) - 32;
-    return Math.max(120, Math.floor((container - 14 * 4) / 5));
+    return Math.max(112, Math.floor((container - 12 * 5) / 6));
   }, [width]);
 
-  const recentlyRead = useMemo(
-    () =>
-      Object.values(logs)
-        .filter((l) => l.shelf === 'read')
-        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-        .slice(0, 12)
-        .map((l) => l.book),
-    [logs]
-  );
-  const readingList = useMemo(
-    () =>
-      Object.values(logs)
-        .filter((l) => l.shelf === 'want_to_read')
-        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-        .slice(0, 12)
-        .map((l) => l.book),
-    [logs]
-  );
-  const favorites = useMemo(
-    () =>
-      Object.values(logs)
-        .filter((l) => l.isFavorite)
-        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-        .slice(0, 12)
-        .map((l) => l.book),
-    [logs]
-  );
+  const friendsRecentBooks = useMemo(() => {
+    const readItems = friendsActivity
+      .filter((item) => item.log.shelf === 'read' && item.log.book?.coverUrl)
+      .sort((a, b) => b.log.updatedAt.localeCompare(a.log.updatedAt));
+    const seen = new Set<string>();
+    const out: Book[] = [];
+    for (const item of readItems) {
+      if (seen.has(item.log.book.id)) continue;
+      seen.add(item.log.book.id);
+      out.push(item.log.book);
+      if (out.length >= 12) break;
+    }
+    return out;
+  }, [friendsActivity]);
+
+  const friendsPopularBooks = useMemo(() => {
+    if (friendsActivity.length === 0) return [];
+    const byId = new Map<string, Book>();
+    const works: Work[] = [];
+    const events: LogEvent[] = [];
+    const friendIds = new Set<string>();
+
+    for (const item of friendsActivity) {
+      const fid = item.profile.id;
+      const b = item.log.book;
+      if (!b?.id) continue;
+      friendIds.add(fid);
+      if (!byId.has(b.id)) {
+        byId.set(b.id, b);
+        works.push({
+          id: b.id,
+          title: b.title,
+          authors: b.authors,
+          firstPublishDate: b.publishYear ? String(b.publishYear) : undefined,
+          subjects: b.subjects ?? [],
+          language: b.language,
+          ratingSum: 0,
+          ratingCount: 0,
+          logCount: 1,
+          editions: [],
+        });
+      }
+      events.push({
+        userId: fid,
+        workId: b.id,
+        type: item.log.isFavorite ? 'like' : item.log.shelf === 'read' ? 'read' : 'want',
+        rating: item.log.rating,
+        at: Date.parse(item.log.updatedAt) || mountNow,
+      });
+    }
+
+    for (const myLog of Object.values(logs)) {
+      if (myLog.shelf === 'read') {
+        events.push({
+          userId: userId ?? 'me',
+          workId: myLog.book.id,
+          type: 'read',
+          rating: myLog.rating,
+          at: Date.parse(myLog.updatedAt) || mountNow,
+        });
+      }
+    }
+
+    const picks = friendsPicks({ works, events, now: mountNow, userId: userId ?? 'me', friendIds }, { limit: 12 });
+    return picks
+      .map((p) => byId.get(p.work.id))
+      .filter((b): b is Book => Boolean(b));
+  }, [friendsActivity, logs, mountNow, userId]);
 
   const requestId = useRef(0);
 
@@ -200,6 +255,31 @@ export default function HomeScreen() {
         setIsRefreshing(false);
       }
     }
+    return () => {
+      // Unmount cleanup not needed for initial mount
+    };
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all(
+      FEATURED_AUTHORS.map(async (author) => {
+        const res = await fetchAuthorSummary(author.wikiTitle, controller.signal);
+        return [author.name, res.imageUrl] as const;
+      })
+    )
+      .then((entries) => {
+        if (controller.signal.aborted) return;
+        const map: Record<string, string> = {};
+        for (const [name, url] of entries) {
+          if (url) map[name] = url;
+        }
+        setAuthorImages(map);
+      })
+      .catch(() => {
+        // Ignore portrait fetch failures; monogram fallback is shown
+      });
+    return () => controller.abort();
   }, []);
 
   useEffect(() => {
@@ -217,7 +297,56 @@ export default function HomeScreen() {
       .finally(() => {
         if (current === requestId.current) setIsLoading(false);
       });
+    return () => {
+      // Unmount cleanup not needed for initial mount
+    };
   }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all(
+      FEATURED_AUTHORS.map(async (author) => {
+        const res = await fetchAuthorSummary(author.wikiTitle, controller.signal);
+        return [author.name, res.imageUrl] as const;
+      })
+    )
+      .then((entries) => {
+        if (controller.signal.aborted) return;
+        const map: Record<string, string> = {};
+        for (const [name, url] of entries) {
+          if (url) map[name] = url;
+        }
+        setAuthorImages(map);
+      })
+      .catch(() => {
+        // Ignore portrait fetch failures; monogram fallback is shown
+      });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    getFriendships(userId)
+      .then((friendships) => {
+        const accepted = friendships
+          .filter((f) => f.status === 'accepted')
+          .map((f) => f.profile);
+        if (accepted.length === 0) return [];
+        return fetchFriendsActivity(accepted, 40);
+      })
+      .then((items) => {
+        if (!active) return;
+        cacheBooks(items.map((i) => i.log.book));
+        setFriendsActivity(items);
+      })
+      .catch(() => {
+        // Ignore transient network errors
+      });
+    return () => {
+      active = false;
+    };
+  }, [userId]);
 
   const handleSelectCategory = (categoryId: string) => {
     setSelectedCategory(categoryId);
@@ -225,18 +354,17 @@ export default function HomeScreen() {
     void loadCategory(categoryId);
   };
 
-  const hasActivity = stats.totalRead > 0 || stats.totalWantToRead > 0 || stats.totalFavorites > 0;
-
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={[]}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, !isWide && styles.scrollContentMobile]}
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}
             onRefresh={() => void loadCategory(selectedCategory, true)}
             tintColor={colors.accent}
+            colors={[colors.accent]}
           />
         }>
         {/* Popular / discover rail with category filters */}
@@ -277,12 +405,7 @@ export default function HomeScreen() {
         </ScrollView>
 
         {isLoading ? (
-          <View style={styles.center}>
-            <SpiralLoader size={52} color={colors.accent} />
-            <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
-              Kitaplar getiriliyor...
-            </Text>
-          </View>
+          <BookSkeletonRail cardWidth={isWide ? gridCardWidth : 104} count={isWide ? 5 : 4} />
         ) : errorMsg ? (
           <View style={styles.center}>
             <Ionicons name="cloud-offline-outline" size={38} color={colors.textMuted} />
@@ -299,7 +422,7 @@ export default function HomeScreen() {
           </Text>
         ) : isWide ? (
           <View style={styles.wideGrid}>
-            {books.map((book, idx) => (
+            {books.slice(0, 12).map((book, idx) => (
               <BookGridCard
                 key={`${selectedCategory}-${refreshTick}-${book.id}`}
                 book={book}
@@ -316,38 +439,155 @@ export default function HomeScreen() {
           />
         )}
 
-        {/* Personal rails */}
-        {recentlyRead.length > 0 ? (
-          <>
-            <SectionHeader title="Son Okudukların" subtitle={`${stats.totalRead} kitap`} />
-            <Rail books={recentlyRead} cardWidth={cardWidth} />
-          </>
-        ) : null}
+        {/* Önerilen Yazarlar (Yuvarlak Portreler) */}
+        <SectionHeader title="Önerilen Yazarlar" subtitle="Portreye dokun" />
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.authorsRail}>
+          {FEATURED_AUTHORS.map((author) => {
+            const img = authorImages[author.name];
+            return (
+              <Pressable
+                key={author.name}
+                onPress={() =>
+                  router.push({
+                    pathname: '/author/[name]',
+                    params: { name: encodeURIComponent(author.name) },
+                  })
+                }
+                style={({ pressed }) => [
+                  styles.authorItem,
+                  isWide && styles.authorItemWide,
+                  pressed && { opacity: 0.72 },
+                ]}>
+                {img ? (
+                  <Image
+                    source={{ uri: img }}
+                    style={[
+                      styles.authorCircle,
+                      isWide && styles.authorCircleWide,
+                      { borderColor: colors.border, backgroundColor: colors.surfaceElevated },
+                    ]}
+                    contentFit="cover"
+                    transition={220}
+                  />
+                ) : (
+                  <View
+                    style={[
+                      styles.authorCircle,
+                      isWide && styles.authorCircleWide,
+                      styles.authorFallback,
+                      { borderColor: colors.border, backgroundColor: colors.surfaceElevated },
+                    ]}>
+                    <Text style={[styles.authorInitial, { color: colors.accent, fontFamily: Fonts?.display }]}>
+                      {author.name.charAt(0)}
+                    </Text>
+                  </View>
+                )}
+                <Text numberOfLines={1} style={[styles.authorName, { color: colors.text }]}>
+                  {author.name}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
 
-        {readingList.length > 0 ? (
-          <>
-            <SectionHeader title="Okuma Listen" subtitle={`${stats.totalWantToRead} kitap`} />
-            <Rail books={readingList} cardWidth={cardWidth} />
-          </>
-        ) : null}
+        {/* Akımları & Koleksiyonları Keşfedin */}
+        <SectionHeader title="Akımları Keşfedin" />
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          onMomentumScrollEnd={(e) => {
+            const cardW = isWide ? 290 : Math.min(286, width - 48);
+            const idx = Math.round(e.nativeEvent.contentOffset.x / (cardW + 12));
+            setMovementIdx(Math.max(0, Math.min(LITERARY_MOVEMENTS.length - 1, idx)));
+          }}
+          contentContainerStyle={styles.movementsRail}>
+          {LITERARY_MOVEMENTS.map((mv, idx) => (
+            <Pressable
+              key={mv.id}
+              onPress={() => {
+                setMovementIdx(idx);
+                router.push({ pathname: '/movement/[id]', params: { id: mv.id } });
+              }}
+              style={({ pressed }) => [
+                styles.movementCard,
+                {
+                  width: isWide ? 290 : Math.min(286, width - 48),
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                },
+                pressed && { opacity: 0.85 },
+              ]}>
+              <View style={[styles.movementBanner, { backgroundColor: mv.accentHex }]}>
+                <Text style={styles.movementTag}>{mv.tag}</Text>
+                <Text style={[styles.movementTitle, { fontFamily: Fonts?.display }]}>
+                  {mv.title}
+                </Text>
+              </View>
+              <Text numberOfLines={2} style={[styles.movementDesc, { color: colors.textSecondary }]}>
+                {mv.description}
+              </Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+        <View style={styles.dotsRow}>
+          {LITERARY_MOVEMENTS.map((mv, idx) => (
+            <View
+              key={mv.id}
+              style={[
+                styles.dot,
+                {
+                  backgroundColor: idx === movementIdx ? colors.accent : colors.border,
+                  width: idx === movementIdx ? 16 : 6,
+                },
+              ]}
+            />
+          ))}
+        </View>
 
-        {favorites.length > 0 ? (
+        {/* Social rails: Arkadaşlarımın Son Okudukları (by date) + Arkadaşlarım Arasında Popüler (friendsPicks) */}
+        <SectionHeader
+          title="Arkadaşlarımın Son Okudukları"
+          subtitle={friendsRecentBooks.length > 0 ? 'Tarihe göre' : 'Topluluk seçkisi'}
+        />
+        {friendsRecentBooks.length > 0 ? (
+          <Rail books={friendsRecentBooks} cardWidth={cardWidth} />
+        ) : books.length > 12 ? (
           <>
-            <SectionHeader title="Favorilerin" subtitle={`${stats.totalFavorites} kitap`} />
-            <Rail books={favorites} cardWidth={cardWidth} />
+            <Rail books={books.slice(12, 22)} cardWidth={cardWidth} />
+            <Pressable
+              onPress={() => router.push('/(tabs)/profile')}
+              style={[styles.cta, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Ionicons name="people-outline" size={18} color={colors.accent} />
+              <Text style={[styles.ctaText, { color: colors.text }]}>
+                {userId
+                  ? 'Arkadaş ekle, kendi arkadaşlarının son okudukları burada görünsün'
+                  : 'Arkadaşlarının son okuduklarını görmek için giriş yap'}
+              </Text>
+              <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+            </Pressable>
           </>
-        ) : null}
-
-        {!hasActivity ? (
+        ) : (
           <Pressable
-            onPress={() => router.push('/(tabs)/search')}
+            onPress={() => router.push('/(tabs)/profile')}
             style={[styles.cta, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <Ionicons name="sparkles-outline" size={20} color={colors.accent} />
+            <Ionicons name="people-outline" size={20} color={colors.accent} />
             <Text style={[styles.ctaText, { color: colors.text }]}>
-              İlk kitabını bulmak için ara
+              {userId
+                ? 'Arkadaş ekle, son okudukları burada tarih sırasıyla görünsün'
+                : 'Arkadaşlarının son okuduklarını görmek için giriş yap'}
             </Text>
             <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
           </Pressable>
+        )}
+
+        {friendsPopularBooks.length > 0 ? (
+          <>
+            <SectionHeader title="Arkadaşlarım Arasında Popüler" subtitle="Algoritma seçkisi" />
+            <Rail books={friendsPopularBooks} cardWidth={cardWidth} />
+          </>
         ) : null}
         {!showLeftSidebar ? (
           <>
@@ -374,6 +614,92 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: PAGE_MAX_WIDTH,
     alignSelf: 'center',
+  },
+  scrollContentMobile: {
+    paddingBottom: 104,
+  },
+  authorsRail: {
+    paddingLeft: 16,
+    paddingRight: 24,
+    paddingBottom: 10,
+    gap: 16,
+  },
+  authorItem: {
+    width: 68,
+    alignItems: 'center',
+    gap: 6,
+  },
+  authorItemWide: {
+    width: 78,
+  },
+  authorCircle: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    borderWidth: 1.5,
+  },
+  authorCircleWide: {
+    width: 66,
+    height: 66,
+    borderRadius: 33,
+  },
+  authorFallback: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  authorInitial: {
+    fontSize: 21,
+    fontWeight: '800',
+  },
+  authorName: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  movementsRail: {
+    paddingLeft: 16,
+    paddingRight: 24,
+    gap: 16,
+  },
+  movementCard: {
+    borderWidth: 1,
+    borderRadius: 0,
+    overflow: 'hidden',
+  },
+  movementBanner: {
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    gap: 4,
+  },
+  movementTag: {
+    color: 'rgba(250, 246, 238, 0.8)',
+    fontSize: 10.5,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+  },
+  movementTitle: {
+    color: '#FAF6EE',
+    fontSize: 19,
+    fontWeight: '800',
+  },
+  movementDesc: {
+    fontSize: 12.5,
+    lineHeight: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  dotsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 10,
+    marginBottom: 8,
+  },
+  dot: {
+    height: 6,
+    borderRadius: 3,
   },
 
   sectionHeader: {
@@ -404,12 +730,12 @@ const styles = StyleSheet.create({
   categoryText: { fontSize: 14, fontWeight: '700' },
   categoryTextActive: { fontWeight: '800' },
 
-  railContent: { paddingHorizontal: 16, gap: 10 },
+  railContent: { paddingLeft: 16, paddingRight: 24, gap: 15 },
   wideGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     paddingHorizontal: 16,
-    gap: 14,
+    gap: 12,
   },
 
   center: { alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },

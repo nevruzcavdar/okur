@@ -22,6 +22,7 @@ import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
 const AD_CAT_ART = require('../../assets/images/ad-library-cat.jpg');
 const BOOK_CLUBS_STORAGE_KEY = '@okuboxd/book_clubs_v1';
 const BOOK_CLUB_COMMENTS_KEY = '@okuboxd/book_club_comments_v1';
+const CUSTOM_BOOK_CLUBS_KEY = '@okuboxd/custom_book_clubs_v1';
 
 interface ClubComment {
   id: string;
@@ -119,6 +120,7 @@ let clubCommentSeq = 0;
 
 function useBookClubState() {
   const [joinedIds, setJoinedIds] = useState<string[]>(['club_gece']);
+  const [customClubs, setCustomClubs] = useState<BookClubItem[]>([]);
   const [commentsByClub, setCommentsByClub] = useState<Record<string, ClubComment[]>>({});
 
   useEffect(() => {
@@ -126,7 +128,8 @@ function useBookClubState() {
     void Promise.all([
       AsyncStorage.getItem(BOOK_CLUBS_STORAGE_KEY),
       AsyncStorage.getItem(BOOK_CLUB_COMMENTS_KEY),
-    ]).then(([rawClubs, rawComments]) => {
+      AsyncStorage.getItem(CUSTOM_BOOK_CLUBS_KEY),
+    ]).then(([rawClubs, rawComments, rawCustom]) => {
       if (!active) return;
       if (rawClubs) {
         try {
@@ -146,11 +149,21 @@ function useBookClubState() {
           // ignore
         }
       }
+      if (rawCustom) {
+        try {
+          const parsed = JSON.parse(rawCustom);
+          if (Array.isArray(parsed)) setCustomClubs(parsed as BookClubItem[]);
+        } catch {
+          // ignore
+        }
+      }
     });
     return () => {
       active = false;
     };
   }, []);
+
+  const clubs = [...customClubs, ...BOOK_CLUBS];
 
   const toggleJoin = (clubId: string) => {
     setJoinedIds((prev) => {
@@ -160,6 +173,44 @@ function useBookClubState() {
       void AsyncStorage.setItem(BOOK_CLUBS_STORAGE_KEY, JSON.stringify(next));
       return next;
     });
+  };
+
+  const createClub = (input: {
+    name: string;
+    currentBook: string;
+    author: string;
+    schedule: string;
+    tag: string;
+    description: string;
+    discussionQuestion: string;
+  }): BookClubItem => {
+    const newClub: BookClubItem = {
+      id: `club_${Date.now().toString(36)}`,
+      name: input.name.trim(),
+      currentBook: input.currentBook.trim(),
+      author: input.author.trim() || 'Belirtilmedi',
+      schedule: input.schedule.trim() || 'Pazar 21:00',
+      members: 1,
+      tag: input.tag.trim() || 'Yeni Kulüp',
+      description:
+        input.description.trim() ||
+        `${input.currentBook.trim()} üzerine haftalık okuma ve sohbet buluşmaları.`,
+      discussionQuestion:
+        input.discussionQuestion.trim() ||
+        'Bu kitapta seni en çok etkileyen bölüm veya karakter hangisiydi?',
+      initialComments: [],
+    };
+    setCustomClubs((prev) => {
+      const next = [newClub, ...prev];
+      void AsyncStorage.setItem(CUSTOM_BOOK_CLUBS_KEY, JSON.stringify(next));
+      return next;
+    });
+    setJoinedIds((prev) => {
+      const next = prev.includes(newClub.id) ? prev : [newClub.id, ...prev];
+      void AsyncStorage.setItem(BOOK_CLUBS_STORAGE_KEY, JSON.stringify(next));
+      return next;
+    });
+    return newClub;
   };
 
   const addComment = (clubId: string, author: string, text: string) => {
@@ -181,7 +232,224 @@ function useBookClubState() {
     });
   };
 
-  return { joinedIds, commentsByClub, toggleJoin, addComment };
+  return { clubs, joinedIds, commentsByClub, toggleJoin, createClub, addComment };
+}
+
+const CLUB_TAGS = ['Klasikler', 'Türk Edebiyatı', 'Bilim Kurgu', 'Felsefe', 'Fantastik', 'Öykü'];
+
+function CreateBookClubModal({
+  visible,
+  onClose,
+  onCreate,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onCreate: (input: {
+    name: string;
+    currentBook: string;
+    author: string;
+    schedule: string;
+    tag: string;
+    description: string;
+    discussionQuestion: string;
+  }) => void;
+}) {
+  const colors = useOkuboxdTheme();
+  const [name, setName] = useState('');
+  const [currentBook, setCurrentBook] = useState('');
+  const [author, setAuthor] = useState('');
+  const [schedule, setSchedule] = useState('Pazar 21:00');
+  const [tag, setTag] = useState('Klasikler');
+  const [description, setDescription] = useState('');
+  const [question, setQuestion] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  if (!visible) return null;
+
+  const handleSubmit = () => {
+    if (!name.trim() || !currentBook.trim()) {
+      setError('Kulüp adı ve okunacak kitap zorunludur.');
+      return;
+    }
+    setError(null);
+    onCreate({
+      name,
+      currentBook,
+      author,
+      schedule,
+      tag,
+      description,
+      discussionQuestion: question,
+    });
+    setName('');
+    setCurrentBook('');
+    setAuthor('');
+    setSchedule('Pazar 21:00');
+    setDescription('');
+    setQuestion('');
+  };
+
+  return (
+    <Modal visible animationType="fade" transparent onRequestClose={onClose}>
+      <KeyboardAvoidingView
+        style={styles.modalWrap}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <Pressable style={styles.modalBackdrop} onPress={onClose} />
+        <View
+          style={[
+            styles.modalCard,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}>
+          <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.modalTag, { color: colors.accent }]}>YENİ OKUMA GRUBU</Text>
+              <Text style={[styles.modalTitle, { color: colors.text }]}>Kitap Kulübü Oluştur</Text>
+            </View>
+            <Pressable onPress={onClose} hitSlop={8}>
+              <Ionicons name="close" size={22} color={colors.textSecondary} />
+            </Pressable>
+          </View>
+
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.modalBody}>
+            <View style={styles.formField}>
+              <Text style={[styles.formLabel, { color: colors.textSecondary }]}>Kulüp Adı *</Text>
+              <TextInput
+                value={name}
+                onChangeText={setName}
+                placeholder="Örn: Pazar Kahvesi Okurları"
+                placeholderTextColor={colors.textMuted}
+                style={[
+                  styles.formInput,
+                  { color: colors.text, backgroundColor: colors.background, borderColor: colors.border },
+                ]}
+              />
+            </View>
+
+            <View style={styles.formRow2}>
+              <View style={[styles.formField, { flex: 1 }]}>
+                <Text style={[styles.formLabel, { color: colors.textSecondary }]}>İlk Kitap *</Text>
+                <TextInput
+                  value={currentBook}
+                  onChangeText={setCurrentBook}
+                  placeholder="Örn: Tutunamayanlar"
+                  placeholderTextColor={colors.textMuted}
+                  style={[
+                    styles.formInput,
+                    { color: colors.text, backgroundColor: colors.background, borderColor: colors.border },
+                  ]}
+                />
+              </View>
+              <View style={[styles.formField, { flex: 1 }]}>
+                <Text style={[styles.formLabel, { color: colors.textSecondary }]}>Yazar</Text>
+                <TextInput
+                  value={author}
+                  onChangeText={setAuthor}
+                  placeholder="Örn: Oğuz Atay"
+                  placeholderTextColor={colors.textMuted}
+                  style={[
+                    styles.formInput,
+                    { color: colors.text, backgroundColor: colors.background, borderColor: colors.border },
+                  ]}
+                />
+              </View>
+            </View>
+
+            <View style={styles.formField}>
+              <Text style={[styles.formLabel, { color: colors.textSecondary }]}>Buluşma Günü & Saati</Text>
+              <TextInput
+                value={schedule}
+                onChangeText={setSchedule}
+                placeholder="Örn: Çarşamba 21:00"
+                placeholderTextColor={colors.textMuted}
+                style={[
+                  styles.formInput,
+                  { color: colors.text, backgroundColor: colors.background, borderColor: colors.border },
+                ]}
+              />
+            </View>
+
+            <View style={styles.formField}>
+              <Text style={[styles.formLabel, { color: colors.textSecondary }]}>Tür / Etiket</Text>
+              <View style={styles.tagPickerRow}>
+                {CLUB_TAGS.map((t) => {
+                  const active = tag === t;
+                  return (
+                    <Pressable
+                      key={t}
+                      onPress={() => setTag(t)}
+                      style={[
+                        styles.tagPickerChip,
+                        {
+                          borderColor: active ? colors.accent : colors.border,
+                          backgroundColor: active ? colors.accent : colors.background,
+                        },
+                      ]}>
+                      <Text
+                        style={[
+                          styles.tagPickerText,
+                          { color: active ? colors.onAccent : colors.textSecondary },
+                        ]}>
+                        {t}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View style={styles.formField}>
+              <Text style={[styles.formLabel, { color: colors.textSecondary }]}>Kulüp Açıklaması</Text>
+              <TextInput
+                value={description}
+                onChangeText={setDescription}
+                placeholder="Okuma temposu ve kulüp ruhu hakkında kısa not..."
+                placeholderTextColor={colors.textMuted}
+                multiline
+                style={[
+                  styles.formInput,
+                  styles.formTextarea,
+                  { color: colors.text, backgroundColor: colors.background, borderColor: colors.border },
+                ]}
+              />
+            </View>
+
+            <View style={styles.formField}>
+              <Text style={[styles.formLabel, { color: colors.textSecondary }]}>İlk Tartışma Sorusu</Text>
+              <TextInput
+                value={question}
+                onChangeText={setQuestion}
+                placeholder="Üyelere sormak istediğin ilk soru..."
+                placeholderTextColor={colors.textMuted}
+                style={[
+                  styles.formInput,
+                  { color: colors.text, backgroundColor: colors.background, borderColor: colors.border },
+                ]}
+              />
+            </View>
+
+            {error ? (
+              <Text style={[styles.formError, { color: colors.danger }]}>{error}</Text>
+            ) : null}
+
+            <Pressable
+              onPress={handleSubmit}
+              style={({ pressed }) => [
+                styles.createSubmitBtn,
+                { backgroundColor: colors.accent },
+                pressed && { opacity: 0.85 },
+              ]}>
+              <Text style={[styles.createSubmitText, { color: colors.onAccent }]}>
+                Kulübü Oluştur ve Katıl
+              </Text>
+            </Pressable>
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
 }
 
 function BookClubModal({
@@ -352,8 +620,9 @@ interface RightHomeSidebarProps {
 export function RightHomeSidebar({ maxHeight }: RightHomeSidebarProps) {
   const colors = useOkuboxdTheme();
   const { isPro, profileName } = useLibrary();
-  const { joinedIds, commentsByClub, toggleJoin, addComment } = useBookClubState();
+  const { clubs, joinedIds, commentsByClub, toggleJoin, createClub, addComment } = useBookClubState();
   const [proModalOpen, setProModalOpen] = useState(false);
+  const [createClubOpen, setCreateClubOpen] = useState(false);
   const [selectedClub, setSelectedClub] = useState<BookClubItem | null>(null);
 
   return (
@@ -362,15 +631,15 @@ export function RightHomeSidebar({ maxHeight }: RightHomeSidebarProps) {
       <View style={styles.halfSection}>
         <View style={[styles.sectionHead, { borderBottomColor: colors.border }]}>
           <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Kitap Kulübü</Text>
-          <Text style={[styles.sectionMeta, { color: colors.textMuted }]}>
-            {joinedIds.length} üye
-          </Text>
+          <Pressable onPress={() => setCreateClubOpen(true)} hitSlop={6}>
+            <Text style={[styles.createHeaderLink, { color: colors.accent }]}>+ Kulüp Kur</Text>
+          </Pressable>
         </View>
 
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.clubList}>
-          {BOOK_CLUBS.map((club, idx) => {
+          {clubs.map((club, idx) => {
             const joined = joinedIds.includes(club.id);
             const memberCount = club.members + (joined ? 1 : 0);
             return (
@@ -379,7 +648,7 @@ export function RightHomeSidebar({ maxHeight }: RightHomeSidebarProps) {
                 onPress={() => setSelectedClub(club)}
                 style={({ pressed }) => [
                   styles.clubItem,
-                  idx < BOOK_CLUBS.length - 1 && {
+                  idx < clubs.length - 1 && {
                     borderBottomWidth: StyleSheet.hairlineWidth,
                     borderBottomColor: colors.border,
                   },
@@ -480,6 +749,15 @@ export function RightHomeSidebar({ maxHeight }: RightHomeSidebarProps) {
       </View>
 
       <ProUpgradeModal visible={proModalOpen} onClose={() => setProModalOpen(false)} />
+      <CreateBookClubModal
+        visible={createClubOpen}
+        onClose={() => setCreateClubOpen(false)}
+        onCreate={(input) => {
+          const created = createClub(input);
+          setCreateClubOpen(false);
+          setSelectedClub(created);
+        }}
+      />
       <BookClubModal
         club={selectedClub}
         joined={selectedClub ? joinedIds.includes(selectedClub.id) : false}
@@ -496,22 +774,23 @@ export function RightHomeSidebar({ maxHeight }: RightHomeSidebarProps) {
 export function MobileBookClubStrip() {
   const colors = useOkuboxdTheme();
   const { profileName } = useLibrary();
-  const { joinedIds, commentsByClub, toggleJoin, addComment } = useBookClubState();
+  const { clubs, joinedIds, commentsByClub, toggleJoin, createClub, addComment } = useBookClubState();
   const [selectedClub, setSelectedClub] = useState<BookClubItem | null>(null);
+  const [createClubOpen, setCreateClubOpen] = useState(false);
 
   return (
     <View style={styles.mobileStripWrap}>
       <View style={[styles.sectionHead, { borderBottomColor: colors.border }]}>
         <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Kitap Kulübü</Text>
-        <Text style={[styles.sectionMeta, { color: colors.textMuted }]}>
-          {joinedIds.length} kulübe üyesin
-        </Text>
+        <Pressable onPress={() => setCreateClubOpen(true)} hitSlop={6}>
+          <Text style={[styles.createHeaderLink, { color: colors.accent }]}>+ Kulüp Kur</Text>
+        </Pressable>
       </View>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.mobileClubScroll}>
-        {BOOK_CLUBS.map((club) => {
+        {clubs.map((club) => {
           const joined = joinedIds.includes(club.id);
           return (
             <Pressable
@@ -535,14 +814,31 @@ export function MobileBookClubStrip() {
                 <Text style={[styles.clubSchedule, { color: colors.textMuted }]}>
                   {club.schedule}
                 </Text>
-                <Text style={[styles.joinLink, { color: joined ? colors.want : colors.accent }]}>
-                  {joined ? 'Üyesin ✓' : '+ Katıl'}
-                </Text>
+                <Pressable
+                  onPress={(e) => {
+                    e.stopPropagation();
+                    toggleJoin(club.id);
+                  }}
+                  hitSlop={6}>
+                  <Text style={[styles.joinLink, { color: joined ? colors.want : colors.accent }]}>
+                    {joined ? 'Üyesin ✓' : '+ Katıl'}
+                  </Text>
+                </Pressable>
               </View>
             </Pressable>
           );
         })}
       </ScrollView>
+
+      <CreateBookClubModal
+        visible={createClubOpen}
+        onClose={() => setCreateClubOpen(false)}
+        onCreate={(input) => {
+          const created = createClub(input);
+          setCreateClubOpen(false);
+          setSelectedClub(created);
+        }}
+      />
 
       <BookClubModal
         club={selectedClub}
@@ -851,5 +1147,60 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  createHeaderLink: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  formField: {
+    gap: 5,
+  },
+  formRow2: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  formLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  formInput: {
+    borderWidth: 1,
+    borderRadius: 0,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+    fontSize: 13.5,
+  },
+  formTextarea: {
+    minHeight: 68,
+    textAlignVertical: 'top',
+  },
+  tagPickerRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  tagPickerChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderWidth: 1,
+    borderRadius: 0,
+  },
+  tagPickerText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  formError: {
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  createSubmitBtn: {
+    marginTop: 4,
+    paddingVertical: 12,
+    borderRadius: 0,
+    alignItems: 'center',
+  },
+  createSubmitText: {
+    fontSize: 14,
+    fontWeight: '800',
   },
 });

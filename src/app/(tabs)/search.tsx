@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BookListRow } from '@/components/book-card';
+import { BookSkeletonList } from '@/components/book-skeleton';
 import { PAGE_MAX_WIDTH } from '@/constants/okuboxd-theme';
 import { Fonts } from '@/constants/theme';
 import { useLibrary } from '@/context/library-context';
@@ -43,6 +44,20 @@ const FEATURED_AUTHORS = [
   'Stefan Zweig',
   'Fyodor Dostoyevski',
   'Ursula K. Le Guin',
+];
+
+const SEARCH_THEMES: {
+  label: string;
+  query: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  bg: string;
+}[] = [
+  { label: 'Türk Edebiyatı', query: 'Sabahattin Ali', icon: 'book-outline', bg: '#7A1C2E' },
+  { label: 'Dünya Klasikleri', query: 'Dostoyevski', icon: 'library-outline', bg: '#4F5D3B' },
+  { label: 'Felsefe & Düşünce', query: 'Albert Camus', icon: 'compass-outline', bg: '#3B5266' },
+  { label: 'Bilim Kurgu', query: 'Frank Herbert', icon: 'planet-outline', bg: '#5C3A58' },
+  { label: 'Psikoloji', query: 'Irvin Yalom', icon: 'heart-outline', bg: '#8C6229' },
+  { label: 'Şiir & Deneme', query: 'Nazım Hikmet', icon: 'create-outline', bg: '#9A3B26' },
 ];
 
 export default function SearchScreen() {
@@ -124,9 +139,14 @@ export default function SearchScreen() {
         <View
           style={[
             styles.searchBar,
-            { backgroundColor: colors.surface, borderColor: colors.border },
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              borderLeftColor: colors.accent,
+              borderLeftWidth: 3,
+            },
           ]}>
-          <Ionicons name="search" size={18} color={colors.textMuted} />
+          <Ionicons name="search" size={18} color={colors.accent} />
           <TextInput
             value={query}
             onChangeText={setQuery}
@@ -146,17 +166,17 @@ export default function SearchScreen() {
       </View>
 
       {isSearching ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={colors.accent} />
-          <Text style={[styles.helperText, { color: colors.textSecondary }]}>Aranıyor...</Text>
-        </View>
+        <BookSkeletonList count={5} />
       ) : errorMsg ? (
         <View style={styles.center}>
           <Ionicons name="alert-circle-outline" size={36} color={colors.danger} />
           <Text style={[styles.helperText, { color: colors.textSecondary }]}>{errorMsg}</Text>
         </View>
       ) : !hasSearched ? (
-        <View style={styles.emptySection}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.emptySection}>
           {recentSearches.length > 0 ? (
             <View style={styles.block}>
               <View style={styles.blockHeader}>
@@ -174,13 +194,33 @@ export default function SearchScreen() {
                       styles.chip,
                       { backgroundColor: colors.surface, borderColor: colors.border },
                     ]}>
-                    <Ionicons name="time-outline" size={13} color={colors.textMuted} />
                     <Text style={[styles.chipText, { color: colors.text }]}>{term}</Text>
                   </Pressable>
                 ))}
               </View>
             </View>
           ) : null}
+
+          <View style={styles.block}>
+            <Text style={[styles.blockTitle, { color: colors.text }]}>Türlere Göre Keşfet</Text>
+            <View style={styles.themeGrid}>
+              {SEARCH_THEMES.map((item) => (
+                <Pressable
+                  key={item.label}
+                  onPress={() => handleQuickPick(item.query)}
+                  style={({ pressed }) => [
+                    styles.themeCard,
+                    { backgroundColor: item.bg },
+                    pressed && { opacity: 0.85 },
+                  ]}>
+                  <Ionicons name={item.icon} size={18} color="#FAF6EE" />
+                  <Text numberOfLines={1} style={styles.themeCardText}>
+                    {item.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
 
           <View style={styles.block}>
             <Text style={[styles.blockTitle, { color: colors.text }]}>Popüler Aramalar</Text>
@@ -191,10 +231,9 @@ export default function SearchScreen() {
                   onPress={() => handleQuickPick(term)}
                   style={[
                     styles.chip,
-                    { backgroundColor: colors.surface, borderColor: colors.border },
+                    { backgroundColor: colors.accentSoft, borderColor: 'transparent' },
                   ]}>
-                  <Ionicons name="sparkles-outline" size={13} color={colors.accent} />
-                  <Text style={[styles.chipText, { color: colors.text }]}>{term}</Text>
+                  <Text style={[styles.chipText, { color: colors.accent }]}>{term}</Text>
                 </Pressable>
               ))}
             </View>
@@ -209,10 +248,9 @@ export default function SearchScreen() {
                   onPress={() => handleQuickPick(pub)}
                   style={[
                     styles.chip,
-                    { backgroundColor: colors.surface, borderColor: colors.border },
+                    { backgroundColor: colors.wantSoft, borderColor: 'transparent' },
                   ]}>
-                  <Ionicons name="library-outline" size={13} color={colors.want} />
-                  <Text style={[styles.chipText, { color: colors.text }]}>{pub}</Text>
+                  <Text style={[styles.chipText, { color: colors.want }]}>{pub}</Text>
                 </Pressable>
               ))}
             </View>
@@ -227,15 +265,14 @@ export default function SearchScreen() {
                   onPress={() => handleQuickPick(author)}
                   style={[
                     styles.chip,
-                    { backgroundColor: colors.surface, borderColor: colors.border },
+                    { backgroundColor: 'rgba(212, 155, 42, 0.14)', borderColor: colors.border },
                   ]}>
-                  <Ionicons name="create-outline" size={13} color={colors.star} />
                   <Text style={[styles.chipText, { color: colors.text }]}>{author}</Text>
                 </Pressable>
               ))}
             </View>
           </View>
-        </View>
+        </ScrollView>
       ) : results.length === 0 ? (
         <View style={styles.center}>
           <Ionicons name="book-outline" size={40} color={colors.textMuted} />
@@ -296,6 +333,7 @@ const styles = StyleSheet.create({
   emptySection: {
     paddingHorizontal: 16,
     paddingTop: 8,
+    paddingBottom: 104,
     gap: 24,
   },
   block: {
@@ -319,6 +357,27 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 8,
   },
+  themeGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  themeCard: {
+    width: '48%',
+    flexGrow: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    borderRadius: 0,
+  },
+  themeCardText: {
+    color: '#FAF6EE',
+    fontSize: 13.5,
+    fontWeight: '800',
+    flex: 1,
+  },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -334,7 +393,7 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingHorizontal: 16,
-    paddingBottom: 24,
+    paddingBottom: 104,
     gap: 10,
   },
   center: {
