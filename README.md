@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/images/cat-logo.png" alt="Okumeow" width="110" />
+<img src="assets/images/cat-logo.png" alt="okur" width="110" />
 
 # 📚 Okumeow
 
