@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 
-import { OkuboxdColors } from '@/constants/okuboxd-theme';
+import { OkurColors } from '@/constants/okur-theme';
 import { loadThemeMode, saveThemeMode } from '@/services/storage';
 
 export type ThemeMode = 'light' | 'dark';
@@ -36,7 +36,7 @@ export function ThemeModeProvider({ children }: { children: React.ReactNode }) {
   // Keep web page root background & text color synced with active theme
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-    const palette = OkuboxdColors[mode];
+    const palette = OkurColors[mode];
     document.documentElement.style.backgroundColor = palette.background;
     document.body.style.backgroundColor = palette.background;
     document.body.style.color = palette.text;

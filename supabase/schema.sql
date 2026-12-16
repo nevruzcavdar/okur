@@ -1,4 +1,4 @@
--- Okumeow production schema for Supabase (idempotent — safe to run in SQL Editor).
+-- Okur production schema for Supabase (idempotent — safe to run in SQL Editor).
 -- Includes Auth profiles, Friendships, Book Logs (with quotes & tags), Pro-gated Blog Posts,
 -- Book Club memberships, indexes, strict RLS policies, and the Avatars storage bucket.
 
@@ -146,7 +146,7 @@ create policy "Delete own logs"
   to authenticated
   using ((select auth.uid()) = user_id);
 
--- ---------- 4. Blog Posts (Okumeow Pro members only for publishing) ----------
+-- ---------- 4. Blog Posts (Okur Pro members only for publishing) ----------
 create table if not exists public.blog_posts (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles (id) on delete cascade,

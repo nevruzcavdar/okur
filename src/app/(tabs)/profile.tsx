@@ -27,11 +27,11 @@ import {
   SectionHeader,
 } from '@/components/profile-view';
 import { StarRating } from '@/components/star-rating';
-import { PAGE_MAX_WIDTH, WIDE_BREAKPOINT } from '@/constants/okuboxd-theme';
+import { PAGE_MAX_WIDTH, WIDE_BREAKPOINT } from '@/constants/okur-theme';
 import { Fonts } from '@/constants/theme';
 import { USERNAME_RULE, useAuth } from '@/context/auth-context';
 import { useLibrary } from '@/context/library-context';
-import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+import { useOkurTheme } from '@/hooks/use-okur-theme';
 import { cacheBooks } from '@/services/book-cache';
 import {
   acceptFriendRequest,
@@ -47,7 +47,7 @@ import {
 import { formatBookTitle } from '@/utils/format-title';
 
 export default function ProfileScreen() {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isWide = width >= WIDE_BREAKPOINT;

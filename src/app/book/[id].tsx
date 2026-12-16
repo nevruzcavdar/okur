@@ -22,10 +22,10 @@ import { BookBackdrop } from '@/components/book-backdrop';
 import { BookGridCard } from '@/components/book-card';
 import { BookCover } from '@/components/book-cover';
 import { StarRating } from '@/components/star-rating';
-import { PAGE_MAX_WIDTH } from '@/constants/okuboxd-theme';
+import { PAGE_MAX_WIDTH } from '@/constants/okur-theme';
 import { Fonts } from '@/constants/theme';
 import { useLibrary } from '@/context/library-context';
-import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+import { useOkurTheme } from '@/hooks/use-okur-theme';
 import { getBookDetails, isUsableContentDescription, searchBooks } from '@/services/book-api';
 import { cacheBooks, getCachedBook } from '@/services/book-cache';
 import {
@@ -59,7 +59,7 @@ function formatDate(iso?: string): string {
 export default function BookDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const { width } = useWindowDimensions();
   const isWide = width >= 760;
   const { getLog, setShelf, toggleFavorite, setRating, saveDiaryEntry, removeBook, profileName } =

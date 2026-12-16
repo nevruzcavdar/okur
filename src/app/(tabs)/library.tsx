@@ -5,10 +5,10 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BookGridCard } from '@/components/book-card';
-import { PAGE_MAX_WIDTH, WIDE_BREAKPOINT } from '@/constants/okuboxd-theme';
+import { PAGE_MAX_WIDTH, WIDE_BREAKPOINT } from '@/constants/okur-theme';
 import { Fonts } from '@/constants/theme';
 import { useLibrary } from '@/context/library-context';
-import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+import { useOkurTheme } from '@/hooks/use-okur-theme';
 
 type LibraryFilter = 'all' | 'read' | 'want_to_read' | 'favorites';
 
@@ -20,7 +20,7 @@ const FILTERS: { id: LibraryFilter; label: string }[] = [
 ];
 
 export default function LibraryScreen() {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isWide = width >= WIDE_BREAKPOINT;

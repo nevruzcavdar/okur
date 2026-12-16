@@ -16,12 +16,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Logo } from '@/components/logo';
 import { useAuth, USERNAME_RULE } from '@/context/auth-context';
-import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+import { useOkurTheme } from '@/hooks/use-okur-theme';
 
 type AuthMode = 'signin' | 'signup';
 
 export default function AuthScreen() {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const router = useRouter();
   const { configured, isReady, session, signIn, signUp } = useAuth();
 
@@ -107,7 +107,7 @@ export default function AuthScreen() {
             </View>
 
             <Text style={[styles.heading, { color: colors.text }]}>
-              {mode === 'signin' ? 'Okumeow Hesabına Giriş Yap' : 'Yeni Okumeow Hesabı Oluştur'}
+              {mode === 'signin' ? 'Okur Hesabına Giriş Yap' : 'Yeni Okur Hesabı Oluştur'}
             </Text>
             <Text style={[styles.sub, { color: colors.textSecondary }]}>
               Kitaplığını, alıntılarını ve arkadaş ağını tüm cihazlarında senkronize et.

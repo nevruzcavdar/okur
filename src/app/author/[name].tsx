@@ -14,14 +14,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BookGridCard } from '@/components/book-card';
 import { BookSkeletonRail } from '@/components/book-skeleton';
-import { PAGE_MAX_WIDTH, WIDE_BREAKPOINT } from '@/constants/okuboxd-theme';
+import { PAGE_MAX_WIDTH, WIDE_BREAKPOINT } from '@/constants/okur-theme';
 import { Fonts } from '@/constants/theme';
 import {
   AuthorProfileSummary,
   FEATURED_AUTHORS,
   fetchAuthorSummary,
 } from '@/data/discover-editorial';
-import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+import { useOkurTheme } from '@/hooks/use-okur-theme';
 import { searchBooks } from '@/services/book-api';
 import { cacheBooks } from '@/services/book-cache';
 import { Book } from '@/types/book';
@@ -29,7 +29,7 @@ import { Book } from '@/types/book';
 export default function AuthorDetailScreen() {
   const { name } = useLocalSearchParams<{ name: string }>();
   const router = useRouter();
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const { width } = useWindowDimensions();
   const isWide = width >= WIDE_BREAKPOINT;
 

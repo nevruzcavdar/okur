@@ -1,14 +1,14 @@
 {
   "expo": {
-    "name": "Okumeow",
-    "slug": "okumeow",
+    "name": "Okur",
+    "slug": "okur",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "okumeow",
+    "scheme": "okur",
     "userInterfaceStyle": "light",
     "ios": {
-      "bundleIdentifier": "com.okumeow.app",
+      "bundleIdentifier": "com.okur.app",
       "supportsTablet": true,
       "icon": "./assets/expo.icon",
       "infoPlist": {
@@ -17,7 +17,7 @@
       }
     },
     "android": {
-      "package": "com.okumeow.app",
+      "package": "com.okur.app",
       "adaptiveIcon": {
         "backgroundColor": "#F7F3EA",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

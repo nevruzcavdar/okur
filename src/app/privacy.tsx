@@ -4,13 +4,13 @@ import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { PAGE_MAX_WIDTH } from '@/constants/okuboxd-theme';
-import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+import { PAGE_MAX_WIDTH } from '@/constants/okur-theme';
+import { useOkurTheme } from '@/hooks/use-okur-theme';
 
 const SECTIONS = [
   {
     title: '1. Toplanan Veriler',
-    body: 'Okumeow, hesap oluşturduğunda yalnızca e-posta adresini, kullanıcı adını, görünen adını, isteğe bağlı profil biyografini/avatarını ve uygulamaya kendi isteğinle eklediğin kitap kayıtlarını, puanları, alıntıları, incelemeleri ve blog yazılarını saklar.',
+    body: 'Okur, hesap oluşturduğunda yalnızca e-posta adresini, kullanıcı adını, görünen adını, isteğe bağlı profil biyografini/avatarını ve uygulamaya kendi isteğinle eklediğin kitap kayıtlarını, puanları, alıntıları, incelemeleri ve blog yazılarını saklar.',
   },
   {
     title: '2. Verilerin Kullanım Amacı',
@@ -35,7 +35,7 @@ const SECTIONS = [
 ];
 
 export default function PrivacyPolicyScreen() {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const router = useRouter();
 
   return (
@@ -52,7 +52,7 @@ export default function PrivacyPolicyScreen() {
 
           <Text style={[styles.title, { color: colors.text }]}>Gizlilik Politikası</Text>
           <Text style={[styles.updated, { color: colors.textMuted }]}>
-            Okumeow · Son güncelleme: Aralık 2026
+            Okur · Son güncelleme: Aralık 2026
           </Text>
 
           <View

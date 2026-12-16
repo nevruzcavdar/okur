@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="assets/images/cat-logo.png" alt="okur" width="110" />
+<img src="assets/images/cat-logo.png" alt="Okur" width="110" />
 
-# 📚 Okumeow
+# 📚 Okur
 
 **Edebiyat severler için Letterboxd tarzı, Türkçe öncelikli mobil ve web kitap takip, okuma günlüğü ve sosyal keşif uygulaması.**
 
@@ -24,7 +24,7 @@
 
 ---
 
-## ✨ Neden Okumeow?
+## ✨ Neden Okur?
 
 <table>
   <tr>
@@ -38,9 +38,9 @@
       </ul>
     </td>
     <td width="38%" align="center" valign="middle">
-      <img src="assets/images/ad-library-cat.jpg" alt="Okumeow Pro ve Edebiyat Salonu" width="260" />
+      <img src="assets/images/ad-library-cat.jpg" alt="Okur Pro ve Edebiyat Salonu" width="260" />
       <br />
-      <sub><em>Okumeow Edebiyat Salonu & Meyav</em></sub>
+      <sub><em>Okur Edebiyat Salonu & Meyav</em></sub>
     </td>
   </tr>
 </table>
@@ -49,7 +49,7 @@
 
 ## 🎨 Tasarım Dili ve Renk Paleti
 
-Okumeow, uzun okuma ve keşif seanslarında gözü yormayan **Açık Krem Kağıt** ve **Koyu Espresso** temalarıyla, edebi bordo ve sıcak altın vurgularını bir araya getirir:
+Okur, uzun okuma ve keşif seanslarında gözü yormayan **Açık Krem Kağıt** ve **Koyu Espresso** temalarıyla, edebi bordo ve sıcak altın vurgularını bir araya getirir:
 
 | Rol | Renk | Kod | Kullanım Alanı |
 | :--- | :---: | :--- | :--- |
@@ -70,7 +70,7 @@ Okumeow, uzun okuma ve keşif seanslarında gözü yormayan **Açık Krem Kağı
 | 🔎 **Kitap Ara** | Türkçe karakter düzleştirme (`İ/ı, ş, ğ, ç, ö, ü`), yazım hatası toleransı (Levenshtein), ISBN arama, tür kartları ve yazar kısayolları |
 | 📚 **Kitap Detayı** | Çok katmanlı Türkçe içerik özeti (Open Library, Apple iTunes TR/US, Google Books, Wikipedia TR/EN, Gemini 2.5 Flash), *Nereden Satın Alınır* ve *Benzer Kitaplar* |
 | 🏛️ **Kitap Kulübü** | Mevcut kulüplere katılma/ayrılma, anlık tartışma yorumları ve **+ Kulüp Kur** ile yeni kulüp oluşturma |
-| ✒️ **Blog & Pro** | Okunan kitaplar için uzun inceleme/deneme yazıları yayınlama ve Okumeow Pro üyelik akışı |
+| ✒️ **Blog & Pro** | Okunan kitaplar için uzun inceleme/deneme yazıları yayınlama ve Okur Pro üyelik akışı |
 | 🧠 **Keşif Motoru** | `kitap-kesfet.ts` içinde Union-Find baskı birleştirme (Work/Edition), Bayes ortalama puanlama, çeşitlilik filtresi ve kişisel zevk profili (`affinity`) |
 
 ---
@@ -89,7 +89,7 @@ Okumeow, uzun okuma ve keşif seanslarında gözü yormayan **Açık Krem Kağı
 <summary><strong>📁 Proje Klasör Yapısı (Genişletmek için tıkla)</strong></summary>
 
 ```text
-okuboxd/
+okur/
 ├── assets/images/          # Logo, kedi avatarları ve editoryal görseller
 ├── src/
 │   ├── app/
@@ -128,5 +128,5 @@ npx tsc --noEmit
 ```
 
 <div align="center">
-  <sub><strong>Okumeow</strong> — Her sayfa bir iz bırakır. 🐾</sub>
+  <sub><strong>Okur</strong> — Her sayfa bir iz bırakır. 🐾</sub>
 </div>

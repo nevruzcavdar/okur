@@ -20,12 +20,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/book-cover';
 import { Avatar, SectionHeader } from '@/components/profile-view';
-import { PAGE_MAX_WIDTH, WIDE_BREAKPOINT } from '@/constants/okuboxd-theme';
+import { PAGE_MAX_WIDTH, WIDE_BREAKPOINT } from '@/constants/okur-theme';
 import { Fonts } from '@/constants/theme';
 import { useAuth } from '@/context/auth-context';
 import { useLibrary } from '@/context/library-context';
 import { CAT_AVATARS } from '@/data/cat-avatars';
-import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+import { useOkurTheme } from '@/hooks/use-okur-theme';
 import { supabase } from '@/lib/supabase';
 import { searchBooks } from '@/services/book-api';
 import { cacheBooks } from '@/services/book-cache';
@@ -51,7 +51,7 @@ const AVATAR_SWATCHES = [
 ] as const;
 
 export default function AccountSettingsScreen() {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const { isLoaded } = useLibrary();
 
   if (!isLoaded) {
@@ -66,7 +66,7 @@ export default function AccountSettingsScreen() {
 }
 
 function AccountSettingsContent() {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isWide = width >= WIDE_BREAKPOINT;

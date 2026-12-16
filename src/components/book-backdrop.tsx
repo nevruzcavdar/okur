@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+import { useOkurTheme } from '@/hooks/use-okur-theme';
 
 function withAlpha(hex: string, alpha: number): string {
   const h = hex.replace('#', '');
@@ -24,7 +24,7 @@ interface BookBackdropProps {
  * dominant colours remain, then faded into the app background.
  */
 export function BookBackdrop({ coverUrl, height = 280 }: BookBackdropProps) {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
 
   // Web: CSS filter (also boosts saturation). Native: expo-image blurRadius.
   const webFilter = Platform.OS === 'web' ? ({ filter: 'blur(48px) saturate(1.5)' } as object) : null;

@@ -75,7 +75,7 @@ export function getWelcomeMessage(profileName: string): AssistantMessage {
 
   const text =
     hour >= 5 && hour < 12
-      ? `Günaydın${name}! Ben Meyav, Okumeow’un kitap dostu kedisi. Kahveni aldıysan bugün nasıl bir hikâye aradığını ya da ruh halini paylaş, sana tam moduna göre bir kitap seçelim.`
+      ? `Günaydın${name}! Ben Meyav, Okur’un kitap dostu kedisi. Kahveni aldıysan bugün nasıl bir hikâye aradığını ya da ruh halini paylaş, sana tam moduna göre bir kitap seçelim.`
       : hour >= 12 && hour < 18
         ? `Selam${name}! Ben Meyav. Aklında belirli bir yazar, merak ettiğin bir tür ya da sadece kısa bir kitap sohbeti varsa yaz, hemen raflara bakalım.`
         : `İyi akşamlar${name}! Ben Meyav. Gece okuması için sürükleyici bir roman mı arıyorsun, yoksa okuduğun bir kitap hakkında fikir alışverişi mi yapalım?`;
@@ -165,10 +165,10 @@ async function askGemini(
   ).slice(0, 20);
 
   const systemInstruction = [
-    'Sen "Meyav" adlı, Okumeow logosundaki kara kediden ilham alan, samimi, zeki, esprili ve edebiyatı çok seven bir okuma asistanısın.',
+    'Sen "Meyav" adlı, Okur logosundaki kara kediden ilham alan, samimi, zeki, esprili ve edebiyatı çok seven bir okuma asistanısın.',
     'ÖNEMLİ: Gerçek, akıllı ve özgür bir dil modeli gibi konuş. Kullanıcının yazdığı HER şeye (kitap, yazar, felsefe, ruh hali, günlük sohbet, blog yazısı fikri, edebi analiz, alıntı, merak ettiği herhangi bir konu, takip soruları) bağlamı koruyarak doğal, yaratıcı ve derinlikli yanıt ver. Asla zorlama veya yapay kalıplar kullanma.',
     'Üslubun: Sıcak, doğal, meraklı ve kullanıcı dostu; arada çok hafif tatlı bir kedi dokunuşu katabilirsin ama konuşmayı her zaman akıcı ve samimi tut.',
-    'Okumeow özellikleri: Keşfet (Türkçe basım keşfi), Ara (kitap/yazar arama), Kitaplığım (Okudum / Okuyacağım / Favoriler), Blog (yalnızca Okudum olarak loglanan kitaplar için uzun blog yazısı yayınlama), Profil & Hesap Ayarları (4 favori kitap, avatar, arkadaş ekleme).',
+    'Okur özellikleri: Keşfet (Türkçe basım keşfi), Ara (kitap/yazar arama), Kitaplığım (Okudum / Okuyacağım / Favoriler), Blog (yalnızca Okudum olarak loglanan kitaplar için uzun blog yazısı yayınlama), Profil & Hesap Ayarları (4 favori kitap, avatar, arkadaş ekleme).',
     'Eğer yanıtında somut kitap öneriyorsan, önerdiğin en fazla 3 kitabı metnin en sonuna her biri ayrı satırda olacak şekilde şu etiketle ekle: [[KITAP: Kitap Adı - Yazar]] (bu etiket kullanıcıya görünmez, otomatik tıklanabilir kitap kartı oluşturur). Kitap önermiyorsan etiket ekleme.',
     'ÇOK ÖNEMLİ: Her seferinde geniş ve çeşitli bir kitap havuzundan (Türk ve dünya edebiyatı, çağdaş ve klasik yazarlar) taze öneriler sun; aynı popüler birkaç kitabı tekrarlayıp durma.',
     'Yanıtların daima akıcı Türkçe olsun; sorunun derinliğine göre kısa (2-4 cümle) veya gerekiyorsa biraz daha doyurucu yanıt ver.',
@@ -611,7 +611,7 @@ export async function generateAssistantReply(
     return {
       id,
       role: 'assistant',
-      text: 'Ben Meyav! Okumeow’un okuma arkadaşı kedisiyim. Sana ruh haline göre kitap önermek, yeni yazarlar keşfetmek ve kitaplar hakkında sohbet etmek için buradayım. Üstteki anahtar ikonundan ücretsiz bir Gemini API anahtarı eklersen her konuda sınırsız sohbet edebiliriz.',
+      text: 'Ben Meyav! Okur’un okuma arkadaşı kedisiyim. Sana ruh haline göre kitap önermek, yeni yazarlar keşfetmek ve kitaplar hakkında sohbet etmek için buradayım. Üstteki anahtar ikonundan ücretsiz bir Gemini API anahtarı eklersen her konuda sınırsız sohbet edebiliriz.',
       poweredBy: 'local',
     };
   }

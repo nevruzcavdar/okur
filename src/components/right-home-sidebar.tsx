@@ -17,12 +17,12 @@ import {
 
 import { ProUpgradeModal } from '@/components/pro-upgrade-modal';
 import { useLibrary } from '@/context/library-context';
-import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+import { useOkurTheme } from '@/hooks/use-okur-theme';
 
 const AD_CAT_ART = require('../../assets/images/ad-library-cat.jpg');
-const BOOK_CLUBS_STORAGE_KEY = '@okuboxd/book_clubs_v1';
-const BOOK_CLUB_COMMENTS_KEY = '@okuboxd/book_club_comments_v1';
-const CUSTOM_BOOK_CLUBS_KEY = '@okuboxd/custom_book_clubs_v1';
+const BOOK_CLUBS_STORAGE_KEY = '@okur/book_clubs_v1';
+const BOOK_CLUB_COMMENTS_KEY = '@okur/book_club_comments_v1';
+const CUSTOM_BOOK_CLUBS_KEY = '@okur/custom_book_clubs_v1';
 
 interface ClubComment {
   id: string;
@@ -254,7 +254,7 @@ function CreateBookClubModal({
     discussionQuestion: string;
   }) => void;
 }) {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const [name, setName] = useState('');
   const [currentBook, setCurrentBook] = useState('');
   const [author, setAuthor] = useState('');
@@ -467,7 +467,7 @@ function BookClubModal({
   onAddComment: (clubId: string, text: string) => void;
   onClose: () => void;
 }) {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const [draft, setDraft] = useState('');
 
   if (!club) return null;
@@ -615,10 +615,10 @@ interface RightHomeSidebarProps {
 /**
  * Right-hand editorial rail on wide desktop screens, cleanly split into two halves:
  * - Top half: Kitap Kulübü (interactive reading clubs with detail modal)
- * - Bottom half: Full-bleed illustrated Letterboxd-style Okumeow Pro card
+ * - Bottom half: Full-bleed illustrated Letterboxd-style Okur Pro card
  */
 export function RightHomeSidebar({ maxHeight }: RightHomeSidebarProps) {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const { isPro, profileName } = useLibrary();
   const { clubs, joinedIds, commentsByClub, toggleJoin, createClub, addComment } = useBookClubState();
   const [proModalOpen, setProModalOpen] = useState(false);
@@ -700,7 +700,7 @@ export function RightHomeSidebar({ maxHeight }: RightHomeSidebarProps) {
       <View style={styles.halfSection}>
         <Pressable
           onPress={() => setProModalOpen(true)}
-          accessibilityLabel={isPro ? 'Okumeow Pro Üyeliği' : 'Okumeow Pro’ya Geç'}
+          accessibilityLabel={isPro ? 'Okur Pro Üyeliği' : 'Okur Pro’ya Geç'}
           style={({ pressed }) => [
             styles.adCard,
             { borderColor: colors.border },
@@ -727,7 +727,7 @@ export function RightHomeSidebar({ maxHeight }: RightHomeSidebarProps) {
           <View style={styles.adContent}>
             <View style={styles.adTopBlock}>
               <Text style={styles.adHeadline}>
-                {isPro ? 'OKUMEOW PRO\nAKTİF ✦' : 'OKUDUKLARINI\nKALICI KIL'}
+                {isPro ? 'OKUR PRO\nAKTİF ✦' : 'OKUDUKLARINI\nKALICI KIL'}
               </Text>
             </View>
 
@@ -772,7 +772,7 @@ export function RightHomeSidebar({ maxHeight }: RightHomeSidebarProps) {
 
 /** Compact horizontal Book Club strip for narrow/mobile home screens. */
 export function MobileBookClubStrip() {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const { profileName } = useLibrary();
   const { clubs, joinedIds, commentsByClub, toggleJoin, createClub, addComment } = useBookClubState();
   const [selectedClub, setSelectedClub] = useState<BookClubItem | null>(null);

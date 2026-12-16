@@ -10,10 +10,10 @@ import {
   CommunityReader,
   MOCK_COMMUNITY_FEED,
 } from '@/data/community-feed';
-import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+import { useOkurTheme } from '@/hooks/use-okur-theme';
 import { formatBookTitle } from '@/utils/format-title';
 
-export const COMMUNITY_FOLLOW_KEY = '@okuboxd/followed_community_v1';
+export const COMMUNITY_FOLLOW_KEY = '@okur/followed_community_v1';
 
 type FeedFilter = 'all' | CommunityEntryKind;
 
@@ -45,7 +45,7 @@ interface CommunityFeedSidebarProps {
  * dots, inline half-star glyphs, and clickable reader profiles to discover & follow.
  */
 export function CommunityFeedSidebar({ maxHeight }: CommunityFeedSidebarProps) {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const router = useRouter();
   const { logs, blogPosts, profileName, profileSettings } = useLibrary();
 
@@ -94,7 +94,7 @@ export function CommunityFeedSidebar({ maxHeight }: CommunityFeedSidebarProps) {
       username: profileSettings.username || 'okuyucu',
       city: profileSettings.location || 'Türkiye',
       avatarColor: colors.accent,
-      bio: profileSettings.bio || 'Okumeow okuru.',
+      bio: profileSettings.bio || 'Okur üyesi.',
       booksRead: Object.values(logs).filter((l) => l.shelf === 'read').length,
       followingCount: followedIds.length,
       followersCount: 0,

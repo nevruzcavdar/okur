@@ -49,36 +49,12 @@ const CUTOUT_SPRITES: CutoutSprite[] = [
     sparkColor: '#3B6E8C',
   },
   {
-    key: 'm',
-    source: require('../../assets/images/logo-m.png'),
-    aspect: 123 / 180,
-    heightScale: 1.1,
-    baseTilt: 1.5,
+    key: 'r',
+    source: require('../../assets/images/logo-r.png'),
+    aspect: 126 / 156,
+    heightScale: 1.08,
+    baseTilt: 1.8,
     sparkColor: '#C85A32',
-  },
-  {
-    key: 'e',
-    source: require('../../assets/images/logo-e.png'),
-    aspect: 144 / 138,
-    heightScale: 1.02,
-    baseTilt: -2.5,
-    sparkColor: '#C25648',
-  },
-  {
-    key: 'o2',
-    source: require('../../assets/images/logo-o2.png'),
-    aspect: 120 / 147,
-    heightScale: 1.04,
-    baseTilt: 2.5,
-    sparkColor: '#A93226',
-  },
-  {
-    key: 'w',
-    source: require('../../assets/images/logo-w.png'),
-    aspect: 168 / 108,
-    heightScale: 1.04,
-    baseTilt: -2,
-    sparkColor: '#9B276B',
   },
 ];
 
@@ -246,7 +222,7 @@ function MagicCutoutLetter({
 }
 
 /**
- * Okumeow logo: static cat silhouette with an independently animated tail swish,
+ * Okur logo: static cat silhouette with an independently animated tail swish,
  * paired with authentic magazine-cutout letter sprites cropped directly from the
  * user's collage sheet, floating and sparkling on load, refresh, or interaction.
  */
@@ -316,7 +292,7 @@ export function Logo({ size = 26, showMark = true }: LogoProps) {
   });
 
   return (
-    <View style={styles.row} accessibilityRole="header" accessibilityLabel="Okumeow">
+    <View style={styles.row} accessibilityRole="header" accessibilityLabel="Okur">
       {showMark ? (
         <Animated.View
           style={[

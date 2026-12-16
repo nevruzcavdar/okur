@@ -6,10 +6,10 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 
 import { BookCover } from '@/components/book-cover';
 import { StarRating } from '@/components/star-rating';
-import { PAGE_MAX_WIDTH, WIDE_BREAKPOINT } from '@/constants/okuboxd-theme';
+import { PAGE_MAX_WIDTH, WIDE_BREAKPOINT } from '@/constants/okur-theme';
 import { Fonts } from '@/constants/theme';
 import { resolveAvatarSource } from '@/data/cat-avatars';
-import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+import { useOkurTheme } from '@/hooks/use-okur-theme';
 import { cacheBooks } from '@/services/book-cache';
 import { BlogPost, Book, BookLog } from '@/types/book';
 import { formatBookTitle } from '@/utils/format-title';
@@ -44,7 +44,7 @@ export function Avatar({
   uri?: string;
   bgColor?: string;
 }) {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const resolvedSource = resolveAvatarSource(uri);
   if (resolvedSource) {
     return (
@@ -93,7 +93,7 @@ export function SectionHeader({
   onPressRight?: () => void;
   noMargin?: boolean;
 }) {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   return (
     <View
       style={[
@@ -129,7 +129,7 @@ export function MiniCover({
   liked?: boolean;
 }) {
   const router = useRouter();
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const displayTitle = formatBookTitle(book.title, book.language);
   return (
     <Pressable
@@ -166,7 +166,7 @@ export function ProfileHeaderStats({
   friendCount?: number;
   blogCount?: number;
 }) {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const stats = useMemo(() => {
     const thisYear = new Date().getFullYear();
     const read = logs.filter((l) => l.shelf === 'read');
@@ -211,7 +211,7 @@ function WatchlistStack({
   width: number;
   onPress: () => void;
 }) {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const preview = books.slice(0, 5);
 
   if (preview.length === 0) {
@@ -323,7 +323,7 @@ export function ProfileLibrary({
   activeTab,
   onTabChange,
 }: ProfileLibraryProps) {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isWide = width >= WIDE_BREAKPOINT;

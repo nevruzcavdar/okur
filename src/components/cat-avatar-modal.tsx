@@ -4,7 +4,7 @@ import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { CAT_AVATARS } from '@/data/cat-avatars';
-import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+import { useOkurTheme } from '@/hooks/use-okur-theme';
 
 interface CatAvatarModalProps {
   visible: boolean;
@@ -21,7 +21,7 @@ export function CatAvatarModal({
   onClear,
   onClose,
 }: CatAvatarModalProps) {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
 
   return (
     <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>

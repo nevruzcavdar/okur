@@ -1,7 +1,7 @@
 export const PAGE_MAX_WIDTH = 950;
 export const WIDE_BREAKPOINT = 768;
 
-export interface OkuboxdPalette {
+export interface OkurPalette {
   background: string;
   surface: string;
   surfaceElevated: string;
@@ -22,7 +22,7 @@ export interface OkuboxdPalette {
   danger: string;
 }
 
-const NOSTALGIC_CREAM_PALETTE: OkuboxdPalette = {
+const NOSTALGIC_CREAM_PALETTE: OkurPalette = {
   background: '#F7F3EA', // Off-white cream (krem beyazımsı)
   surface: '#FCF9F2', // Antique ivory
   surfaceElevated: '#EFE8DA', // Warm parchment
@@ -43,7 +43,7 @@ const NOSTALGIC_CREAM_PALETTE: OkuboxdPalette = {
   danger: '#A82424',
 };
 
-const ESPRESSO_DARK_PALETTE: OkuboxdPalette = {
+const ESPRESSO_DARK_PALETTE: OkurPalette = {
   background: '#241A15', // Rich roasted espresso brown (tok kahverengi)
   surface: '#2E211B', // Deep walnut card surface
   surfaceElevated: '#3A2A22', // Warm cocoa elevated surface
@@ -64,7 +64,7 @@ const ESPRESSO_DARK_PALETTE: OkuboxdPalette = {
   danger: '#D95B5B',
 };
 
-export const OkuboxdColors: Record<'dark' | 'light', OkuboxdPalette> = {
+export const OkurColors: Record<'dark' | 'light', OkurPalette> = {
   dark: ESPRESSO_DARK_PALETTE,
   light: NOSTALGIC_CREAM_PALETTE,
 };

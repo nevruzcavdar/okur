@@ -13,10 +13,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BookListRow } from '@/components/book-card';
 import { BookSkeletonList } from '@/components/book-skeleton';
-import { PAGE_MAX_WIDTH } from '@/constants/okuboxd-theme';
+import { PAGE_MAX_WIDTH } from '@/constants/okur-theme';
 import { Fonts } from '@/constants/theme';
 import { useLibrary } from '@/context/library-context';
-import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+import { useOkurTheme } from '@/hooks/use-okur-theme';
 import { searchBooks } from '@/services/book-api';
 import { cacheBooks } from '@/services/book-cache';
 import { Book } from '@/types/book';
@@ -61,7 +61,7 @@ const SEARCH_THEMES: {
 ];
 
 export default function SearchScreen() {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const { recentSearches, addRecentSearch, clearRecentSearches } = useLibrary();
 
   const [query, setQuery] = useState('');

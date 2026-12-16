@@ -17,16 +17,16 @@ import { AiAssistantWidget } from '@/components/ai-assistant';
 import { CommunityFeedSidebar } from '@/components/community-feed-sidebar';
 import { RightHomeSidebar } from '@/components/right-home-sidebar';
 import { TopNav } from '@/components/top-nav';
-import { PAGE_MAX_WIDTH } from '@/constants/okuboxd-theme';
+import { PAGE_MAX_WIDTH } from '@/constants/okur-theme';
 import { AuthProvider, useAuth } from '@/context/auth-context';
 import { LibraryProvider, useLibrary } from '@/context/library-context';
 import { ThemeModeProvider, useThemeMode } from '@/context/theme-context';
-import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+import { useOkurTheme } from '@/hooks/use-okur-theme';
 
 void SplashScreen.preventAutoHideAsync();
 
 function RootNavigator() {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const { isDark } = useThemeMode();
   const { isLoaded } = useLibrary();
   const { configured, isReady, session } = useAuth();

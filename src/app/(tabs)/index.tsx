@@ -20,7 +20,7 @@ import { BookGridCard } from '@/components/book-card';
 import { BookSkeletonRail } from '@/components/book-skeleton';
 import { CommunityFeedSidebar } from '@/components/community-feed-sidebar';
 import { MobileBookClubStrip } from '@/components/right-home-sidebar';
-import { PAGE_MAX_WIDTH, WIDE_BREAKPOINT } from '@/constants/okuboxd-theme';
+import { PAGE_MAX_WIDTH, WIDE_BREAKPOINT } from '@/constants/okur-theme';
 import { Fonts } from '@/constants/theme';
 import { useAuth } from '@/context/auth-context';
 import { useLibrary } from '@/context/library-context';
@@ -29,7 +29,7 @@ import {
   fetchAuthorSummary,
   LITERARY_MOVEMENTS,
 } from '@/data/discover-editorial';
-import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+import { useOkurTheme } from '@/hooks/use-okur-theme';
 import { DISCOVER_CATEGORIES, fetchCategoryBooks } from '@/services/book-api';
 import { cacheBooks } from '@/services/book-cache';
 import { friendsPicks, LogEvent, Work } from '@/services/kitap-kesfet';
@@ -50,7 +50,7 @@ function SectionHeader({
   onRefresh?: () => void;
   refreshing?: boolean;
 }) {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const [spinVal] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
@@ -131,7 +131,7 @@ function Rail({
 }
 
 export default function HomeScreen() {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const { userId } = useAuth();

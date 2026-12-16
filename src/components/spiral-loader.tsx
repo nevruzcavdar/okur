@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import React, { useEffect, useState } from 'react';
 import { Animated, Easing, Platform } from 'react-native';
 
-import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+import { useOkurTheme } from '@/hooks/use-okur-theme';
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
@@ -11,9 +11,9 @@ interface SpiralLoaderProps {
   color?: string;
 }
 
-/** Hypnotic hand-drawn spiral loading spinner matching Okumeow's whimsical punk aesthetic. */
+/** Hypnotic hand-drawn spiral loading spinner matching Okur's whimsical punk aesthetic. */
 export function SpiralLoader({ size = 48, color }: SpiralLoaderProps) {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const [spin] = useState(() => new Animated.Value(0));
 
   useEffect(() => {

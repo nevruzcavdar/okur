@@ -21,10 +21,10 @@ import { BookCover } from '@/components/book-cover';
 import { ProUpgradeModal } from '@/components/pro-upgrade-modal';
 import { Avatar } from '@/components/profile-view';
 import { StarRating } from '@/components/star-rating';
-import { PAGE_MAX_WIDTH, WIDE_BREAKPOINT } from '@/constants/okuboxd-theme';
+import { PAGE_MAX_WIDTH, WIDE_BREAKPOINT } from '@/constants/okur-theme';
 import { useAuth } from '@/context/auth-context';
 import { useLibrary } from '@/context/library-context';
-import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+import { useOkurTheme } from '@/hooks/use-okur-theme';
 import { cacheBooks } from '@/services/book-cache';
 import { BlogPost, BookLog } from '@/types/book';
 import { formatBookTitle } from '@/utils/format-title';
@@ -57,7 +57,7 @@ function parseTags(raw: string): string[] {
 }
 
 export default function BlogScreen() {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const router = useRouter();
   const { composeBookId } = useLocalSearchParams<{ composeBookId?: string }>();
   const { width } = useWindowDimensions();
@@ -296,7 +296,7 @@ export default function BlogScreen() {
                   Kitap loglamak ve alıntı eklemek ücretsizdir.
                 </Text>{' '}
                 Blog yazısı yayınlamak için{' '}
-                <Text style={{ fontWeight: '800', color: colors.accent }}>Okumeow Pro</Text>’ya
+                <Text style={{ fontWeight: '800', color: colors.accent }}>Okur Pro</Text>’ya
                 yükseltebilirsin.
               </Text>
               <Pressable
@@ -631,7 +631,7 @@ export default function BlogScreen() {
                   Önce Bir Kitabı Okudum Olarak Kaydet
                 </Text>
                 <Text style={[styles.gateDesc, { color: colors.textSecondary }]}>
-                  Okumeow Blog’da yalnızca okuyup logladığın kitaplar hakkında yazı yayınlayabilirsin.
+                  Okur Blog’da yalnızca okuyup logladığın kitaplar hakkında yazı yayınlayabilirsin.
                   Bir kitabın detay sayfasına girip “Okudum” butonuna tıklaman yeterli.
                 </Text>
                 <View style={styles.gateActions}>

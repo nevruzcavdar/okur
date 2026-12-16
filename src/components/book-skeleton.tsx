@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 
-import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+import { useOkurTheme } from '@/hooks/use-okur-theme';
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
 export function BookSkeletonRail({ cardWidth = 104, count = 5 }: { cardWidth?: number; count?: number }) {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const [pulse] = useState(() => new Animated.Value(0.45));
 
   useEffect(() => {
@@ -67,7 +67,7 @@ export function BookSkeletonRail({ cardWidth = 104, count = 5 }: { cardWidth?: n
 }
 
 export function BookSkeletonList({ count = 4 }: { count?: number }) {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const [pulse] = useState(() => new Animated.Value(0.45));
 
   useEffect(() => {

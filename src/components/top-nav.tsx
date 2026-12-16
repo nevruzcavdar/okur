@@ -5,10 +5,10 @@ import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Logo } from '@/components/logo';
-import { WIDE_BREAKPOINT } from '@/constants/okuboxd-theme';
+import { WIDE_BREAKPOINT } from '@/constants/okur-theme';
 import { useAuth } from '@/context/auth-context';
 import { useThemeMode } from '@/context/theme-context';
-import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+import { useOkurTheme } from '@/hooks/use-okur-theme';
 import { triggerLogoSparkle } from '@/utils/logo-sparkle';
 
 const NAV_ITEMS: { key: string; label: string; href: Href; match: (p: string) => boolean }[] = [
@@ -22,7 +22,7 @@ const TAB_ROUTES = new Set(['/', '/index', '/library', '/blog', '/profile', '/se
 
 export function TopNav() {
   const { width } = useWindowDimensions();
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const { mode, isDark, toggleMode } = useThemeMode();
   const { configured, session } = useAuth();
   const insets = useSafeAreaInsets();

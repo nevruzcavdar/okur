@@ -3,14 +3,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BlogPost, BookLog, LocalProfileSettings } from '@/types/book';
 
 const KEYS = {
-  LIBRARY: '@okuboxd/library_v1',
-  RECENT_SEARCHES: '@okuboxd/recent_searches_v1',
-  PROFILE_NAME: '@okuboxd/profile_name_v1',
-  PROFILE_SETTINGS: '@okuboxd/profile_settings_v1',
-  BLOG_POSTS: '@okuboxd/blog_posts_v1',
-  GEMINI_API_KEY: '@okuboxd/gemini_api_key_v1',
-  THEME_MODE: '@okuboxd/theme_mode_v1',
-  PRO_MEMBERSHIP: '@okuboxd/pro_membership_v1',
+  LIBRARY: '@okur/library_v1',
+  RECENT_SEARCHES: '@okur/recent_searches_v1',
+  PROFILE_NAME: '@okur/profile_name_v1',
+  PROFILE_SETTINGS: '@okur/profile_settings_v1',
+  BLOG_POSTS: '@okur/blog_posts_v1',
+  GEMINI_API_KEY: '@okur/gemini_api_key_v1',
+  THEME_MODE: '@okur/theme_mode_v1',
+  PRO_MEMBERSHIP: '@okur/pro_membership_v1',
 } as const;
 
 export async function loadLibraryLogs(): Promise<Record<string, BookLog>> {

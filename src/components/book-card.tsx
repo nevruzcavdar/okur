@@ -5,7 +5,7 @@ import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'r
 
 import { BookCover } from '@/components/book-cover';
 import { useLibrary } from '@/context/library-context';
-import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+import { useOkurTheme } from '@/hooks/use-okur-theme';
 import { cacheBooks } from '@/services/book-cache';
 import { Book } from '@/types/book';
 import { formatBookTitle } from '@/utils/format-title';
@@ -20,7 +20,7 @@ const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
 export function BookGridCard({ book, width, entranceDelay }: BookGridCardProps) {
   const router = useRouter();
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const { getLog, setShelf, toggleFavorite } = useLibrary();
   const log = getLog(book.id);
   const displayTitle = formatBookTitle(book.title, book.language);
@@ -186,7 +186,7 @@ interface BookListRowProps {
 
 export function BookListRow({ book, reviewSnippet }: BookListRowProps) {
   const router = useRouter();
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const { getLog } = useLibrary();
   const log = getLog(book.id);
   const displayTitle = formatBookTitle(book.title, book.language);

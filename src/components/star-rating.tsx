@@ -3,7 +3,7 @@ import * as Haptics from 'expo-haptics';
 import React from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+import { useOkurTheme } from '@/hooks/use-okur-theme';
 
 interface StarRatingProps {
   rating?: number;
@@ -21,7 +21,7 @@ export function StarRating({
   readonly = false,
   allowHalf = false,
 }: StarRatingProps) {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
 
   const handlePress = (value: number) => {
     if (readonly || !onChange) return;

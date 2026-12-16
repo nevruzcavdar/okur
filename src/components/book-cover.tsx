@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+import { useOkurTheme } from '@/hooks/use-okur-theme';
 import { formatBookTitle } from '@/utils/format-title';
 
 interface BookCoverProps {
@@ -15,7 +15,7 @@ interface BookCoverProps {
 }
 
 export function BookCover({ uri, title, author, width, height, borderRadius = 8 }: BookCoverProps) {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const [hasError, setHasError] = useState(false);
 
   if (!uri || hasError) {

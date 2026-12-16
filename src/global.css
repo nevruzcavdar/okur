@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..800;1,400..700&display=swap');
 
 :root {
-  /* Classic 19th-century book serif matching Okumeow's literary theme, with full Turkish support. */
+  /* Classic 19th-century book serif matching Okur's literary theme, with full Turkish support. */
   --font-book: 'EB Garamond', 'EBGaramond_400Regular', Georgia, 'Times New Roman', serif;
   --font-sans: var(--font-book);
   --font-display: var(--font-book);

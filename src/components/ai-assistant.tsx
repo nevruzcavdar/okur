@@ -20,9 +20,9 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/book-cover';
-import { WIDE_BREAKPOINT } from '@/constants/okuboxd-theme';
+import { WIDE_BREAKPOINT } from '@/constants/okur-theme';
 import { useLibrary } from '@/context/library-context';
-import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+import { useOkurTheme } from '@/hooks/use-okur-theme';
 import {
   AssistantMessage,
   generateAssistantReply,
@@ -53,13 +53,13 @@ const FAIRY_MOTES = [
   { id: 'm5', symbol: '✧', left: '22%', top: '74%', size: 11, delay: 1600, duration: 3900 },
 ] as const;
 
-const OKUMEOW_CAT_LOGO = require('../../assets/images/cat-logo.png');
+const OKUR_CAT_LOGO = require('../../assets/images/cat-logo.png');
 
-/** High-resolution Okumeow cat emblem used for the chatbot launcher and header. */
-function OkumeowCatSprite({ size }: { size: number }) {
+/** High-resolution Okur cat emblem used for the chatbot launcher and header. */
+function OkurCatSprite({ size }: { size: number }) {
   return (
     <Image
-      source={OKUMEOW_CAT_LOGO}
+      source={OKUR_CAT_LOGO}
       style={{ width: size, height: size }}
       contentFit="contain"
     />
@@ -122,7 +122,7 @@ function FairyMote({
 }
 
 export function AiAssistantWidget() {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const router = useRouter();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -334,7 +334,7 @@ export function AiAssistantWidget() {
               {/* Enchanted Header */}
               <View style={styles.panelHeader}>
                 <View style={styles.headerElfBadge}>
-                  <OkumeowCatSprite size={36} />
+                  <OkurCatSprite size={36} />
                 </View>
                 <View style={styles.headerText}>
                   <View style={styles.headerTitleRow}>
@@ -539,7 +539,7 @@ export function AiAssistantWidget() {
           </KeyboardAvoidingView>
         ) : null}
 
-        {/* Floating bottom-right animated Okumeow cat launcher (no extra frame) */}
+        {/* Floating bottom-right animated Okur cat launcher (no extra frame) */}
         <Animated.View style={{ transform: [{ translateY: bobY }, { rotate: bobRotate }, { scale: fabScale }] }}>
           <Pressable
             onPress={toggleOpen}
@@ -555,7 +555,7 @@ export function AiAssistantWidget() {
               </View>
             ) : (
               <View style={[styles.elfLauncher, !isWide && styles.elfLauncherMobile]}>
-                <OkumeowCatSprite size={isWide ? 62 : 44} />
+                <OkurCatSprite size={isWide ? 62 : 44} />
                 <Text style={[styles.fabGlowStar, !isWide && styles.fabGlowStarMobile]}>✦</Text>
               </View>
             )}

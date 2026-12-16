@@ -5,7 +5,7 @@ import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useLibrary } from '@/context/library-context';
-import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+import { useOkurTheme } from '@/hooks/use-okur-theme';
 
 const AD_CAT_ART = require('../../assets/images/ad-library-cat.jpg');
 
@@ -34,7 +34,7 @@ const PRO_PERKS = [
 ];
 
 export function ProUpgradeModal({ visible, onClose, onUpgraded }: ProUpgradeModalProps) {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const { isPro, setProStatus } = useLibrary();
 
   const handleActivate = () => {
@@ -73,10 +73,10 @@ export function ProUpgradeModal({ visible, onClose, onUpgraded }: ProUpgradeModa
             </Pressable>
             <View style={styles.bannerContent}>
               <View style={[styles.proPill, { backgroundColor: colors.star }]}>
-                <Text style={styles.proPillText}>OKUMEOW PRO · ERKEN ERİŞİM</Text>
+                <Text style={styles.proPillText}>OKUR PRO · ERKEN ERİŞİM</Text>
               </View>
               <Text style={styles.bannerTitle}>
-                {isPro ? 'Okumeow Pro Aktif ✦' : 'Kendi Okuma Blogunu Kur'}
+                {isPro ? 'Okur Pro Aktif ✦' : 'Kendi Okuma Blogunu Kur'}
               </Text>
               <Text style={styles.bannerSub}>
                 Uzun kitap incelemelerini yayınla, okuma istatistiklerini takip et ve reklamsız

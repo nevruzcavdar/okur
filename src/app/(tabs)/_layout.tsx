@@ -6,9 +6,9 @@ import React from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { WIDE_BREAKPOINT } from '@/constants/okuboxd-theme';
+import { WIDE_BREAKPOINT } from '@/constants/okur-theme';
 import { useThemeMode } from '@/context/theme-context';
-import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+import { useOkurTheme } from '@/hooks/use-okur-theme';
 
 interface FloatingTabBarProps {
   state: {
@@ -29,7 +29,7 @@ interface FloatingTabBarProps {
 }
 
 function FloatingGlassTabBar({ state, descriptors }: FloatingTabBarProps) {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const { mode } = useThemeMode();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -135,7 +135,7 @@ function FloatingGlassTabBar({ state, descriptors }: FloatingTabBarProps) {
 }
 
 export default function TabsLayout() {
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
 
   return (
     <Tabs

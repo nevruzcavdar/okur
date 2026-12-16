@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { COMMUNITY_FOLLOW_KEY } from '@/components/community-feed-sidebar';
 import { Avatar, ProfileHeaderStats, ProfileLibrary } from '@/components/profile-view';
 import { SpiralLoader } from '@/components/spiral-loader';
-import { PAGE_MAX_WIDTH, WIDE_BREAKPOINT } from '@/constants/okuboxd-theme';
+import { PAGE_MAX_WIDTH, WIDE_BREAKPOINT } from '@/constants/okur-theme';
 import { useAuth } from '@/context/auth-context';
 import { useLibrary } from '@/context/library-context';
 import {
@@ -16,7 +16,7 @@ import {
   getCommunityReaderByUsername,
   MOCK_COMMUNITY_FEED,
 } from '@/data/community-feed';
-import { useOkuboxdTheme } from '@/hooks/use-okuboxd-theme';
+import { useOkurTheme } from '@/hooks/use-okur-theme';
 import { searchBooks } from '@/services/book-api';
 import { cacheBooks } from '@/services/book-cache';
 import {
@@ -65,7 +65,7 @@ async function hydrateCommunityReader(
         book: {
           id: `mock_${reader.id}_${title.toLowerCase().replace(/\s+/g, '_')}`,
           title,
-          authors: ['Okumeow'],
+          authors: ['Okur'],
           language: 'tur',
         },
       };
@@ -196,7 +196,7 @@ async function fetchUserPageData(targetUsername: string, currentUserId: string |
 export default function UserProfileScreen() {
   const { username } = useLocalSearchParams<{ username: string }>();
   const router = useRouter();
-  const colors = useOkuboxdTheme();
+  const colors = useOkurTheme();
   const { width } = useWindowDimensions();
   const isWide = width >= WIDE_BREAKPOINT;
   const { userId } = useAuth();
