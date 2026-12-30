@@ -109,4 +109,15 @@ Google Books API ham sonuçlarında soru bankaları, ders kitapları, dergiler v
 | 12 | `0abb29f` | 2026-12-14 | Update Okumeow UI, Discover/Search algorithms, book clubs, and README |
 | 13 | `5deae16` | 2026-12-14 | Enhance README with Okumeow mascot, color palette, and badges |
 | 14 | `970b8e6` | 2026-12-16 | Change alt text for cat logo in README |
-| 15 | `e0b9b67` | 2026-12-16 | Rebrand project to Okur |
+---
+
+## 7. Android APK İndirme (QR Kod)
+
+Android cihazınıza doğrudan **Okur** önizleme APK dosyasını indirmek için aşağıdaki QR kodu okutabilir veya bağlantıyı kullanabilirsiniz:
+
+- **EAS Build Bağlantısı:** https://expo.dev/accounts/nevruzs-team/projects/okur/builds/b3e93f7a-a223-42cc-afc5-81e4acc816c7
+
+<p align="center">
+  <img src="docs/screenshots/android-apk-qr.png" alt="Okur Android APK İndirme QR Kodu" width="220" />
+</p>
+
