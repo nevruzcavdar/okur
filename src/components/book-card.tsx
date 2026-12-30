@@ -218,7 +218,9 @@ export function BookListRow({ book, reviewSnippet }: BookListRowProps) {
         </Text>
         <Text numberOfLines={1} style={[styles.listAuthor, { color: colors.textSecondary }]}>
           {book.authors.join(', ')}
-          {book.publishYear ? ` · ${book.publishYear}` : ''}
+          {book.publishedDate ?? book.publishYear
+            ? ` · ${book.publishedDate ?? book.publishYear}`
+            : ''}
         </Text>
 
         <View style={styles.metaRow}>

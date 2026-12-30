@@ -17,9 +17,17 @@ import { PAGE_MAX_WIDTH } from '@/constants/okur-theme';
 import { Fonts } from '@/constants/theme';
 import { useLibrary } from '@/context/library-context';
 import { useOkurTheme } from '@/hooks/use-okur-theme';
-import { searchBooks } from '@/services/book-api';
+import { BooksServiceError, searchGoogleBooks } from '@/services/booksService';
 import { cacheBooks } from '@/services/book-cache';
 import { Book } from '@/types/book';
+import { GoogleBooksSearchFilter } from '@/types/google-books';
+
+const SEARCH_FILTERS: { key: GoogleBooksSearchFilter; label: string }[] = [
+  { key: 'all', label: 'Tümü' },
+  { key: 'title', label: 'Kitap Adı' },
+  { key: 'author', label: 'Yazar' },
+  { key: 'isbn', label: 'ISBN' },
+];
 
 const QUICK_SUGGESTIONS = [
   'Suç ve Ceza',
@@ -65,6 +73,7 @@ export default function SearchScreen() {
   const { recentSearches, addRecentSearch, clearRecentSearches } = useLibrary();
 
   const [query, setQuery] = useState('');
+  const [searchFilter, setSearchFilter] = useState<GoogleBooksSearchFilter>('all');
   const [results, setResults] = useState<Book[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
@@ -72,7 +81,7 @@ export default function SearchScreen() {
   const abortRef = useRef<AbortController | null>(null);
 
   const executeSearch = useCallback(
-    async (text: string, saveHistory = false) => {
+    async (text: string, saveHistory = false, filterOverride?: GoogleBooksSearchFilter) => {
       const clean = text.trim();
       if (!clean) {
         setResults([]);
@@ -91,14 +100,20 @@ export default function SearchScreen() {
       if (saveHistory) addRecentSearch(clean);
 
       try {
-        const books = await searchBooks(clean, controller.signal);
+        const books = await searchGoogleBooks(clean, controller.signal, {
+          filter: filterOverride ?? searchFilter,
+        });
         if (!controller.signal.aborted) {
           cacheBooks(books);
           setResults(books);
         }
       } catch (err) {
         if ((err as Error).name !== 'AbortError') {
-          setErrorMsg('Arama sırasında bir hata oluştu. İnternet bağlantını kontrol et.');
+          if (err instanceof BooksServiceError && err.code === 'MISSING_API_KEY') {
+            setErrorMsg(err.message);
+          } else {
+            setErrorMsg('Arama şu anda yoğun. Lütfen birkaç saniye sonra tekrar dene.');
+          }
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -106,7 +121,7 @@ export default function SearchScreen() {
         }
       }
     },
-    [addRecentSearch]
+    [addRecentSearch, searchFilter]
   );
 
   useEffect(() => {
@@ -151,7 +166,7 @@ export default function SearchScreen() {
             value={query}
             onChangeText={setQuery}
             onSubmitEditing={() => void executeSearch(query, true)}
-            placeholder="Kitap adı veya yazar ara..."
+            placeholder="Kitap adı, yazar veya ISBN ara..."
             placeholderTextColor={colors.textMuted}
             returnKeyType="search"
             autoCorrect={false}
@@ -163,6 +178,36 @@ export default function SearchScreen() {
             </Pressable>
           ) : null}
         </View>
+        <View style={styles.filterRow}>
+          {SEARCH_FILTERS.map((f) => {
+            const active = searchFilter === f.key;
+            return (
+              <Pressable
+                key={f.key}
+                onPress={() => {
+                  setSearchFilter(f.key);
+                  if (query.trim().length >= 2) {
+                    void executeSearch(query, false, f.key);
+                  }
+                }}
+                style={[
+                  styles.filterPill,
+                  {
+                    backgroundColor: active ? colors.accent : colors.surface,
+                    borderColor: active ? colors.accent : colors.border,
+                  },
+                ]}>
+                <Text
+                  style={[
+                    styles.filterPillText,
+                    { color: active ? colors.onAccent : colors.textSecondary },
+                  ]}>
+                  {f.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
 
       {isSearching ? (
@@ -171,6 +216,11 @@ export default function SearchScreen() {
         <View style={styles.center}>
           <Ionicons name="alert-circle-outline" size={36} color={colors.danger} />
           <Text style={[styles.helperText, { color: colors.textSecondary }]}>{errorMsg}</Text>
+          <Pressable
+            onPress={() => void executeSearch(query, false)}
+            style={[styles.retryBtn, { backgroundColor: colors.accent }]}>
+            <Text style={[styles.retryBtnText, { color: colors.onAccent }]}>Tekrar Dene</Text>
+          </Pressable>
         </View>
       ) : !hasSearched ? (
         <ScrollView
@@ -278,6 +328,9 @@ export default function SearchScreen() {
           <Ionicons name="book-outline" size={40} color={colors.textMuted} />
           <Text style={[styles.helperText, { color: colors.textSecondary }]}>
             “{query}” için sonuç bulunamadı.
+          </Text>
+          <Text style={[styles.helperSubText, { color: colors.textMuted }]}>
+            Farklı bir kitap adı, yazar veya ISBN numarası deneyebilirsin.
           </Text>
         </View>
       ) : (
@@ -406,5 +459,33 @@ const styles = StyleSheet.create({
   helperText: {
     fontSize: 14,
     textAlign: 'center',
+  },
+  helperSubText: {
+    fontSize: 12.5,
+    textAlign: 'center',
+  },
+  filterRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 10,
+  },
+  filterPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderWidth: 1,
+  },
+  filterPillText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  retryBtn: {
+    marginTop: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+  },
+  retryBtnText: {
+    fontSize: 13.5,
+    fontWeight: '700',
   },
 });

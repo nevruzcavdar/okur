@@ -245,10 +245,11 @@ export default function HomeScreen() {
       cacheBooks(results);
       setBooks(results);
       if (refresh) setRefreshTick((t) => t + 1);
-    } catch {
+    } catch (err) {
       if (current !== requestId.current) return;
+      console.error('Discover load error:', err);
       setBooks([]);
-      setErrorMsg('Kitaplar yüklenirken bağlantı hatası oluştu. İnternet bağlantını kontrol et.');
+      setErrorMsg('Kitaplar şu anda yüklenemedi. Lütfen birazdan tekrar dene.');
     } finally {
       if (current === requestId.current) {
         setIsLoading(false);

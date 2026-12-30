@@ -7,9 +7,12 @@ export interface Book {
   coverId?: number;
   coverUrl?: string;
   publishYear?: number;
+  /** Full publication date string when available (e.g. "2018-10-16" or "2018"). */
+  publishedDate?: string;
   pageCount?: number;
   subjects?: string[];
   description?: string;
+  isbn?: string;
   /** Open Library edition id (OL…M) of the displayed edition. */
   editionKey?: string;
   /** Turkish or edition publisher name (e.g. "Yapı Kredi Yayınları", "Can Yayınları"). */

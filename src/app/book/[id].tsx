@@ -26,7 +26,14 @@ import { PAGE_MAX_WIDTH } from '@/constants/okur-theme';
 import { Fonts } from '@/constants/theme';
 import { useLibrary } from '@/context/library-context';
 import { useOkurTheme } from '@/hooks/use-okur-theme';
-import { getBookDetails, isUsableContentDescription, searchBooks } from '@/services/book-api';
+import { getBookDetails, isUsableContentDescription } from '@/services/book-api';
+import {
+  findBookEditions,
+  getGoogleBookById,
+  getSimilarBooks,
+  isGoogleBookId,
+  stripGoogleBookPrefix,
+} from '@/services/booksService';
 import { cacheBooks, getCachedBook } from '@/services/book-cache';
 import {
   hasUntranslatedSubjects,
@@ -69,9 +76,17 @@ export default function BookDetailScreen() {
   const initialBook = existingLog?.book ?? (id ? getCachedBook(id) : undefined);
 
   const [book, setBook] = useState<Book | undefined>(initialBook);
+  const [isLoadingVolume, setIsLoadingVolume] = useState<boolean>(
+    Boolean(!initialBook && id && isGoogleBookId(id)),
+  );
+  const [volumeError, setVolumeError] = useState<string | null>(null);
   const [detailsDoneFor, setDetailsDoneFor] = useState<string | undefined>();
   const [editorOpen, setEditorOpen] = useState(false);
   const [listsOpen, setListsOpen] = useState(false);
+  const [editionsOpen, setEditionsOpen] = useState(false);
+  const [editionsList, setEditionsList] = useState<Book[]>([]);
+  const [isLoadingEditions, setIsLoadingEditions] = useState(false);
+  const [editionsLoadedFor, setEditionsLoadedFor] = useState<string | undefined>();
   const [showActivity, setShowActivity] = useState(false);
   const [draftReview, setDraftReview] = useState('');
   const [draftIsRead, setDraftIsRead] = useState(true);
@@ -86,6 +101,8 @@ export default function BookDetailScreen() {
   const [newQuotePage, setNewQuotePage] = useState('');
   const [expanded, setExpanded] = useState(false);
   const [similarBooks, setSimilarBooks] = useState<Book[]>([]);
+  const [similarDoneFor, setSimilarDoneFor] = useState<string | undefined>();
+  const isLoadingSimilar = Boolean(book && similarDoneFor !== book.id);
 
   const needsDescription = Boolean(id && book && !book.description);
   const needsSubjectsTr = Boolean(id && book && hasUntranslatedSubjects(book.subjects));
@@ -93,22 +110,85 @@ export default function BookDetailScreen() {
 
   useEffect(() => {
     if (!book) return;
-    const query = book.authors[0] && book.authors[0] !== 'Bilinmeyen Yazar' ? book.authors[0] : book.title;
-    if (!query) return;
     const controller = new AbortController();
-    searchBooks(query, controller.signal)
+    getSimilarBooks(book, controller.signal)
       .then((res) => {
         if (controller.signal.aborted) return;
-        const filtered = res.filter((b) => b.id !== book.id && b.coverUrl).slice(0, 8);
-        cacheBooks(filtered);
-        setSimilarBooks(filtered);
+        cacheBooks(res);
+        setSimilarBooks(res);
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        if (!controller.signal.aborted) setSimilarDoneFor(book.id);
+      });
     return () => controller.abort();
   }, [book?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    if (book || !id || !isGoogleBookId(id)) return;
+    const controller = new AbortController();
+
+    getGoogleBookById(id, controller.signal)
+      .then((fetched) => {
+        if (controller.signal.aborted) return;
+        if (fetched) {
+          cacheBooks([fetched]);
+          setBook(fetched);
+        } else {
+          setVolumeError('Kitap Google Books üzerinde bulunamadı.');
+        }
+      })
+      .catch((err) => {
+        if ((err as Error).name !== 'AbortError') {
+          setVolumeError(
+            err instanceof Error ? err.message : 'Kitap detayları yüklenirken bir hata oluştu.',
+          );
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoadingVolume(false);
+      });
+
+    return () => controller.abort();
+  }, [book, id]);
+
+  useEffect(() => {
     if (!id || !book || detailsDoneFor === id) return;
+    if (isGoogleBookId(id)) {
+      const controller = new AbortController();
+      getBookDetails(id, controller.signal, {
+        title: book.title,
+        authors: book.authors,
+        publishYear: book.publishYear,
+        pageCount: book.pageCount,
+        subjects: book.subjects,
+        publisher: book.publisher,
+        description: book.description,
+      })
+        .then((details) => {
+          if (controller.signal.aborted) return;
+          setBook((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  description: details.description ?? prev.description,
+                  descriptionLang: details.descriptionLang ?? prev.descriptionLang,
+                  pageCount: prev.pageCount ?? details.pageCount,
+                  subjects: prev.subjects?.length ? prev.subjects : details.subjects,
+                  publisher: prev.publisher ?? details.publisher,
+                  publishedDate: prev.publishedDate ?? details.publishedDate,
+                  isbn: prev.isbn ?? details.isbn,
+                  coverUrl: details.coverUrl ?? prev.coverUrl,
+                }
+              : prev,
+          );
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          if (!controller.signal.aborted) setDetailsDoneFor(id);
+        });
+      return () => controller.abort();
+    }
     if (!isUsableContentDescription(book.description)) {
       const controller = new AbortController();
 
@@ -161,11 +241,25 @@ export default function BookDetailScreen() {
   }, [id, detailsDoneFor, book, needsSubjectsTr]);
 
   if (!book) {
+    if (isLoadingVolume) {
+      return (
+        <View style={[styles.center, { backgroundColor: colors.background }]}>
+          <ActivityIndicator size="large" color={colors.accent} />
+          <Text style={[styles.missingText, { color: colors.textSecondary }]}>
+            Kitap detayları yükleniyor...
+          </Text>
+        </View>
+      );
+    }
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <Ionicons name="book-outline" size={44} color={colors.textMuted} />
+        <Ionicons
+          name={volumeError ? 'alert-circle-outline' : 'book-outline'}
+          size={44}
+          color={volumeError ? colors.danger : colors.textMuted}
+        />
         <Text style={[styles.missingText, { color: colors.textSecondary }]}>
-          Kitap bilgisi bulunamadı.
+          {volumeError ?? 'Kitap bilgisi bulunamadı.'}
         </Text>
       </View>
     );
@@ -248,11 +342,38 @@ export default function BookDetailScreen() {
   const displayTitle = formatBookTitle(book.title, book.language);
 
   const handleShare = () => {
-    const url = `https://openlibrary.org/works/${book.id}`;
+    const url = `https://books.google.com/books?id=${encodeURIComponent(stripGoogleBookPrefix(book.id))}`;
     void Share.share({
       message: `${displayTitle} — ${book.authors.join(', ')}\n${url}`,
       url,
     }).catch(() => undefined);
+  };
+
+  const openEditionsPicker = () => {
+    setEditionsOpen(true);
+    if (editionsLoadedFor === book.id && editionsList.length > 0) return;
+    setIsLoadingEditions(true);
+    findBookEditions(book)
+      .then((editions) => {
+        setEditionsList(editions.length > 0 ? editions : [book]);
+        setEditionsLoadedFor(book.id);
+      })
+      .catch(() => {
+        setEditionsList([book]);
+      })
+      .finally(() => {
+        setIsLoadingEditions(false);
+      });
+  };
+
+  const handleSelectEdition = (edition: Book) => {
+    setEditionsOpen(false);
+    if (edition.id === book.id) return;
+    cacheBooks([edition]);
+    setBook(edition);
+    setEditionsList([]);
+    setEditionsLoadedFor(undefined);
+    router.replace({ pathname: '/book/[id]', params: { id: edition.id } });
   };
 
   const encodedQuery = encodeURIComponent(displayTitle);
@@ -402,11 +523,20 @@ export default function BookDetailScreen() {
             {book.publishYear}
           </Text>
         ) : null}
-        {book.publisher ? (
-          <Text style={[styles.subMuted, { color: colors.accent, fontWeight: '700' }]}>
-            {book.publisher}
+        <Pressable
+          onPress={openEditionsPicker}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel="Diğer yayınevi baskılarını seç"
+          style={({ pressed }) => [
+            styles.publisherBtn,
+            pressed && { opacity: 0.65 },
+          ]}>
+          <Text style={[styles.publisherBtnText, { color: colors.accent }]}>
+            {book.publisher || 'Baskı / Yayınevi Seç'}
           </Text>
-        ) : null}
+          <Ionicons name="chevron-down" size={12} color={colors.accent} />
+        </Pressable>
         {book.pageCount ? (
           <Text style={[styles.subMuted, { color: colors.textMuted }]}>{book.pageCount} sayfa</Text>
         ) : null}
@@ -703,7 +833,7 @@ export default function BookDetailScreen() {
           </View>
         )}
 
-        {similarBooks.length > 0 ? (() => {
+        {(() => {
           const simCols = isWide ? 6 : 3;
           const simGap = 12;
           const simInnerWidth = Math.min(width, PAGE_MAX_WIDTH) - 32;
@@ -715,14 +845,27 @@ export default function BookDetailScreen() {
                   Benzer Kitaplar
                 </Text>
               </View>
-              <View style={styles.similarRail}>
-                {similarBooks.slice(0, 6).map((sim) => (
-                  <BookGridCard key={sim.id} book={sim} width={simCardWidth} />
-                ))}
-              </View>
+              {isLoadingSimilar && similarBooks.length === 0 ? (
+                <View style={styles.editionsLoading}>
+                  <ActivityIndicator size="small" color={colors.accent} />
+                  <Text style={[styles.subMuted, { color: colors.textSecondary }]}>
+                    Benzer kitaplar hazırlanıyor...
+                  </Text>
+                </View>
+              ) : similarBooks.length > 0 ? (
+                <View style={styles.similarRail}>
+                  {similarBooks.slice(0, 6).map((sim) => (
+                    <BookGridCard key={sim.id} book={sim} width={simCardWidth} />
+                  ))}
+                </View>
+              ) : (
+                <Text style={[styles.subMuted, { color: colors.textMuted, paddingVertical: 12 }]}>
+                  Şu an benzer kitap önerisi yüklenemedi.
+                </Text>
+              )}
             </View>
           );
-        })() : null}
+        })()}
       </ScrollView>
 
       {/* Letterboxd-inspired Diary / Review & Quote Editor Modal */}
@@ -1139,6 +1282,105 @@ export default function BookDetailScreen() {
               ]}>
               <Text style={[styles.saveBtnText, { color: colors.onAccent }]}>Tamam</Text>
             </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Publisher / Editions Picker */}
+      <Modal
+        visible={editionsOpen}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setEditionsOpen(false)}>
+        <View style={styles.modalWrap}>
+          <Pressable style={styles.modalBackdrop} onPress={() => setEditionsOpen(false)} />
+          <View
+            style={[
+              styles.sheet,
+              styles.editionsSheet,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}>
+            <View style={styles.sheetTopRow}>
+              <Text style={[styles.sheetTitle, { color: colors.text }]}>
+                Yayınevi ve Baskılar
+              </Text>
+              <Pressable
+                onPress={() => setEditionsOpen(false)}
+                hitSlop={8}
+                accessibilityLabel="Kapat">
+                <Ionicons name="close" size={20} color={colors.textMuted} />
+              </Pressable>
+            </View>
+            {isLoadingEditions ? (
+              <View style={styles.editionsLoading}>
+                <ActivityIndicator size="small" color={colors.accent} />
+                <Text style={[styles.subMuted, { color: colors.textSecondary }]}>
+                  Diğer yayınevi baskıları aranıyor...
+                </Text>
+              </View>
+            ) : (
+              <ScrollView
+                style={styles.editionsScroll}
+                showsVerticalScrollIndicator={false}>
+                {(editionsList.length > 0 ? editionsList : [book]).map((ed) => {
+                  const isCurrent = ed.id === book.id;
+                  return (
+                    <Pressable
+                      key={ed.id}
+                      onPress={() => handleSelectEdition(ed)}
+                      style={({ pressed, hovered }: any) => [
+                        styles.editionRow,
+                        { borderBottomColor: colors.border },
+                        isCurrent && { backgroundColor: colors.accentSoft },
+                        hovered && !isCurrent && { backgroundColor: colors.surfaceElevated },
+                        pressed && { opacity: 0.78 },
+                      ]}>
+                      <BookCover
+                        uri={ed.coverUrl}
+                        title={ed.title}
+                        author={ed.authors[0]}
+                        width={42}
+                        height={62}
+                        borderRadius={4}
+                      />
+                      <View style={styles.editionMeta}>
+                        <Text
+                          numberOfLines={1}
+                          style={[
+                            styles.editionPublisher,
+                            { color: isCurrent ? colors.accent : colors.text },
+                          ]}>
+                          {ed.publisher || 'Yayınevi Belirtilmemiş'}
+                        </Text>
+                        <Text
+                          numberOfLines={1}
+                          style={[styles.editionTitle, { color: colors.textSecondary }]}>
+                          {formatBookTitle(ed.title, ed.language)}
+                        </Text>
+                        <Text style={[styles.editionSub, { color: colors.textMuted }]}>
+                          {[
+                            ed.publishedDate ?? ed.publishYear,
+                            ed.pageCount ? `${ed.pageCount} sayfa` : null,
+                            ed.language ? ed.language.toUpperCase() : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ') || 'Google Books Baskısı'}
+                        </Text>
+                      </View>
+                      {isCurrent ? (
+                        <View style={[styles.editionBadge, { backgroundColor: colors.accent }]}>
+                          <Text style={[styles.editionBadgeText, { color: colors.onAccent }]}>
+                            Seçili
+                          </Text>
+                        </View>
+                      ) : (
+                        <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+                      )}
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            )}
           </View>
         </View>
       </Modal>
@@ -1588,5 +1830,58 @@ const styles = StyleSheet.create({
     borderRadius: 0,
   },
   diarySaveText: { fontSize: 13, fontWeight: '800' },
+  publisherBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+  publisherBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  editionsSheet: {
+    maxHeight: '75%',
+  },
+  editionsScroll: {
+    marginTop: 4,
+  },
+  editionsLoading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 24,
+    justifyContent: 'center',
+  },
+  editionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  editionMeta: {
+    flex: 1,
+    gap: 2,
+  },
+  editionPublisher: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  editionTitle: {
+    fontSize: 12.5,
+    fontWeight: '500',
+  },
+  editionSub: {
+    fontSize: 11.5,
+  },
+  editionBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  editionBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
 });
 
