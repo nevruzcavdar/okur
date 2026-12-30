@@ -117,7 +117,8 @@ Google Books API ham sonuçlarında soru bankaları, ders kitapları, dergiler v
 
 Android cihazınıza doğrudan **Okur** önizleme APK dosyasını indirmek için aşağıdaki QR kodu okutabilir veya bağlantıyı kullanabilirsiniz:
 
-- **EAS Build Bağlantısı:** https://expo.dev/accounts/nevruzs-team/projects/okur/builds/b3e93f7a-a223-42cc-afc5-81e4acc816c7
+- **Doğrudan APK İndirme:** https://expo.dev/artifacts/eas/p88V5rivKhNZLxxwjPRSWmU90T75iw6YBI46VHv-IGM.apk
+- **EAS Build Sayfası:** https://expo.dev/accounts/nevruzs-team/projects/okur/builds/b3e93f7a-a223-42cc-afc5-81e4acc816c7
 
 <p align="center">
   <img src="docs/screenshots/android-apk-qr.png" alt="Okur Android APK İndirme QR Kodu" width="220" />
