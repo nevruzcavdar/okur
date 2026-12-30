@@ -4,7 +4,7 @@
 
 # 📚 Okur
 
-**Edebiyat severler için Letterboxd tarzı, Türkçe öncelikli mobil ve web kitap takip, okuma günlüğü ve sosyal keşif uygulaması.**
+**Edebiyat severler için Türkçe öncelikli mobil ve web kitap takip, okuma günlüğü ve sosyal keşif uygulaması.**
 
 <p>
   <img src="https://img.shields.io/badge/Expo-SDK%2058-6B1D2F?style=for-the-badge&logo=expo&logoColor=white" alt="Expo SDK 58" />
