@@ -10,7 +10,7 @@
 
 ## 1. Proje Özeti ve Amacı
 
-**Okur**, edebiyat severler için Letterboxd’dan ilham alınarak geliştirilmiş, Türkçe öncelikli, çok platformlu (iOS, Android ve Web) bir **kitap takip, okuma günlüğü ve sosyal keşif uygulamasıdır**.
+**Okur**, Türkçe öncelikli, çok platformlu (iOS, Android ve Web) bir **kitap takip, okuma günlüğü ve sosyal keşif uygulamasıdır**.
 
 Kullanıcılar uygulama üzerinden yalnızca gerçek okuma kitaplarını keşfedebilir; kitap adı, yazar veya ISBN ile arama yapabilir; okudukları ve okuyacakları kitapları kitaplıklarında düzenleyebilir; yarım yıldızlı (0.5–5.0) puanlama yapabilir; sayfa numaralı alıntılar ve uzun blog yazıları paylaşabilir; kitap kulüplerine katılabilir ve yapay zeka okuma asistanı **Meyav**’dan kişiselleştirilmiş öneriler alabilirler.
 
@@ -62,7 +62,15 @@ Google Books API ham sonuçlarında soru bankaları, ders kitapları, dergiler v
 ### 5.2 Kitap Arama (Başlık, Yazar ve ISBN Filtreleri)
 ![Okur Arama Ekranı](docs/screenshots/app-search.png)
 
-### 5.3 Kitaplığım ve Blog Ekranları
+### 5.3 Kitap Detayı (Özet, Baskı Seçici, Puanlama ve Benzer Kitaplar)
+![Okur Kitap Detay Ekranı](docs/screenshots/app-book-detail.png)
+
+### 5.4 Yayınevi / Baskı Değiştirme ve İnceleme-Alıntı Ekleme Ekranları
+| Yayınevi ve Baskılar Modalı | İnceleme ve Alıntı Yazma Ekranı |
+| :---: | :---: |
+| ![Yayınevi ve Baskılar](docs/screenshots/app-editions-modal.png) | ![İnceleme ve Alıntı Yazma](docs/screenshots/app-book-review.png) |
+
+### 5.5 Kitaplığım ve Blog Ekranları
 | Kitaplığım | Blog |
 | :---: | :---: |
 | ![Okur Kitaplığım](docs/screenshots/app-library.png) | ![Okur Blog](docs/screenshots/app-blog.png) |
