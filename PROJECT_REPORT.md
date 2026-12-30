@@ -109,6 +109,8 @@ Google Books API ham sonuçlarında soru bankaları, ders kitapları, dergiler v
 | 12 | `0abb29f` | 2026-12-14 | Update Okumeow UI, Discover/Search algorithms, book clubs, and README |
 | 13 | `5deae16` | 2026-12-14 | Enhance README with Okumeow mascot, color palette, and badges |
 | 14 | `970b8e6` | 2026-12-16 | Change alt text for cat logo in README |
+| 15 | `e0b9b67` | 2026-12-16 | Rebrand project to Okur |
+
 ---
 
 ## 7. Android APK İndirme (QR Kod)
